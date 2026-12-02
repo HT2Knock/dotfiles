@@ -45,9 +45,13 @@ rex.bind(PREFIX .. '>f', 'pane.zoom')
 rex.bind(PREFIX .. '>x', 'pane.close')
 rex.bind(PREFIX .. '>=', 'pane.balance')
 
--- Modes ----------------------------------------------------------------------
+-- Scrolling ------------------------------------------------------------------
 
-rex.bind(PREFIX .. '>u', 'client.mode.enter', { name = 'scroll' })
+-- Copy mode reads the scrollback. scroll_step pages a full-screen program, or
+-- scrolls the scrollback when no program holds the alternate screen.
+rex.bind(PREFIX .. '>u', 'pane.copy_mode.enter')
+rex.bind(PREFIX .. '>ctrl+u', 'scroll_step', { direction = 'up' })
+rex.bind(PREFIX .. '>ctrl+d', 'scroll_step', { direction = 'down' })
 
 -- Tabs -----------------------------------------------------------------------
 
@@ -55,6 +59,8 @@ rex.bind(PREFIX .. '>c', 'client.tab.new')
 rex.bind(PREFIX .. '>n', 'client.tab.next')
 rex.bind(PREFIX .. '>p', 'client.tab.previous')
 rex.bind(PREFIX .. '>t', 'client.tab.rename')
+rex.bind(PREFIX .. '>shift+left', 'client.tab.move_to_previous_session')
+rex.bind(PREFIX .. '>shift+right', 'client.tab.move_to_next_session')
 
 for index = 1, 9 do
   rex.bind(PREFIX .. '>' .. index, 'client.tab.goto', { index = index })
