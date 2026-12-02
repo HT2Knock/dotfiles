@@ -10,7 +10,12 @@
 - `types/rex.lua` is a hand-written LuaCATS file for lua-language-server.
   `.config/nvim` loads it through lazydev. Delete it when Rex ships its own
   annotations.
-- `prefix [` enters native copy mode. Neru owns the default `shift+cmd+c`.
+- `prefix u` and `prefix [` enter native copy mode. Neru owns the default
+  `shift+cmd+c`.
+- `prefix ctrl+u` and `prefix ctrl+d` page a full-screen program, or scroll the
+  scrollback when no program holds the alternate screen.
+- `prefix shift+left` and `prefix shift+right` move the tab to the previous or
+  next session.
 - `prefix shift+p` opens a project.
 
 ## Hosts

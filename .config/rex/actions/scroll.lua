@@ -1,8 +1,9 @@
--- Scroll mode.
+-- Page a full-screen program, or scroll the scrollback.
 --
--- Move through output without leaving the terminal. In a shell, j and k scroll
--- one page, and n and p jump between prompts. In a full-screen program, every
--- key sends Page Up or Page Down. Enter the mode with prefix u, in keys.lua.
+-- Copy mode reads the scrollback. A full-screen program draws on the alternate
+-- screen, which has no scrollback, so copy mode cannot page it. This action
+-- writes Page Up or Page Down to the program instead. Enter it with prefix
+-- ctrl+u and prefix ctrl+d, in keys.lua.
 
 ---@type 'com.superlogical.terminal'
 local TERMINAL_CREATOR = 'com.superlogical.terminal'
@@ -28,10 +29,10 @@ end
 rex.action {
   name = 'scroll_step',
   title = 'Scroll Step',
-  description = 'Scroll one page, or jump between prompts when the unit is prompt.',
+  description = 'Scroll one page, or page a full-screen program.',
   category = 'Panes',
-  keywords = 'scroll prompt page up down history',
-  args = { direction = 'string', unit = 'string?' },
+  keywords = 'scroll page up down history',
+  args = { direction = 'string' },
   run = function(ctx, args)
     local block_id = ctx.block_id
     if block_id == nil then
@@ -47,26 +48,8 @@ rex.action {
       if err ~= nil then
         error(err, 0)
       end
-    elseif args.unit == 'prompt' then
-      rex.client.queue(up and 'client.prompt.previous' or 'client.prompt.next')
     else
       rex.client.queue(up and 'client.scroll.page_up' or 'client.scroll.page_down')
     end
   end,
 }
-
-rex.mode('scroll', { exclusive = true })
-
-rex.bind('scroll/k', 'scroll_step', { direction = 'up' })
-rex.bind('scroll/up', 'scroll_step', { direction = 'up' })
-rex.bind('scroll/ctrl+u', 'scroll_step', { direction = 'up' })
-rex.bind('scroll/j', 'scroll_step', { direction = 'down' })
-rex.bind('scroll/down', 'scroll_step', { direction = 'down' })
-rex.bind('scroll/ctrl+d', 'scroll_step', { direction = 'down' })
-
-rex.bind('scroll/p', 'scroll_step', { direction = 'up', unit = 'prompt' })
-rex.bind('scroll/n', 'scroll_step', { direction = 'down', unit = 'prompt' })
-
-rex.bind('scroll/q', 'client.mode.exit')
-rex.bind('scroll/escape', 'client.mode.exit')
-rex.bind('scroll/enter', 'client.mode.exit')
