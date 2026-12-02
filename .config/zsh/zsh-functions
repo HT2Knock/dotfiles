@@ -91,32 +91,38 @@ function set_title() {
     echo -ne "\e]2;${cmd_name} — ${path_display}\a"
 }
 
-# Open the OpenCode TUI on knockon, rendered in this terminal. Pass a directory
-# on knockon to open that project.
+# Open a directory on knockon with OpenCode in a Rex pane. The pane lives on the
+# host, so it survives a dropped connection and keeps copy/paste, capture and
+# port forwarding. A session with the same name is reused.
 function oc-knockon() {
     local remote_dir="${1:-.}"
+    local label=${remote_dir:t}
+    local session_id client_id
 
-    ssh -t -o BatchMode=yes knockon "cd ${(q)remote_dir} && exec opencode"
-}
+    [[ "$remote_dir" == "." ]] && label=${PWD:t}
 
-# Pick a directory from zoxide history and open it in a Rex session. When a
-# session with the same name exists, go to that session instead of creating a
-# second one. The jump runs session.select, so Remote Control must be on in
-# Rex, under Settings > Server.
-function rex_proj() {
-    local dir name session_id
-
-    dir=$(zoxide query -ls | awk '{ $1=""; sub(/^ +/, "") }1' | fzf --no-sort --height 40% --reverse) || return
-    [[ -z "$dir" ]] && return
-
-    name=${dir:t}
-    session_id=$(rex ls --json | jq -r --arg name "$name" '.sessions[] | select(.label == $name) | .session_id')
+    session_id=$(rex -S knockon ls --json | jq -r --arg name "$label" \
+        '.sessions[] | select(.label == $name) | .session_id' | head -1)
 
     if [[ -z "$session_id" ]]; then
-        session_id=$(rex new "$name" --cwd "$dir" --json | jq -r '.session_id')
+        session_id=$(rex -S knockon new "$label" --interactive --cwd "$remote_dir" --json \
+            -- env OPENCODE_ENABLE_EXA=1 opencode | jq -r '.session_id')
+    else
+        rex -S knockon run -s "$session_id" --interactive --cwd "$remote_dir" \
+            -- env OPENCODE_ENABLE_EXA=1 opencode >/dev/null
     fi
 
-    rex do session.select session_id="$session_id"
+    if [[ -z "$session_id" || "$session_id" == "null" ]]; then
+        printf 'oc-knockon: could not open %s on knockon\n' "$remote_dir" >&2
+        return 1
+    fi
+
+    client_id=$(rex -S knockon client ls --json | jq -r \
+        '.clients[] | select(.info.kind == "app" and .info.platform == "macos") | .client_id' \
+        | head -1)
+    if [[ -n "$client_id" ]] && ! rex -S knockon -C "$client_id" do session.select session_id="$session_id" >/dev/null 2>&1; then
+        printf 'oc-knockon: session %s is ready; select it in the session picker\n' "$label" >&2
+    fi
 }
 
 function oc-tab() {
