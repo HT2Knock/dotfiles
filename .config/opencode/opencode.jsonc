@@ -19,6 +19,9 @@
     },
   },
   "username": "ngoc (ht2knock)",
+  "experimental": {
+    "sqlite_fts": true,
+  },
   "mcp": {
     "servers": {
       "browse": {
