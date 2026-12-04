@@ -56,6 +56,9 @@ status: the user asks about the store. Shows the path, last commit, last push, a
 
 Past conversation is in opencode.session.search and opencode.session.read.`
 
+const SEARCH_TRIGGER =
+  'Call it when the user refers to earlier work, a past decision, or an earlier session, and when a fact may have been settled before this session. Pass scope "all" when the work may have happened in another clone or repository.'
+
 const INPUT = {
   type: "object",
   properties: {
@@ -449,6 +452,9 @@ export default {
     await ensureStore()
 
     await ctx.tool.transform((tools) => {
+      const search = tools.list().find((tool) => tool.name === "search" && tool.options?.namespace === "opencode.session")
+      if (search) tools.update(search.id, (tool) => (tool.description = `${tool.description} ${SEARCH_TRIGGER}`))
+
       tools.add({
         name: "handoff",
         options: { codemode: false },
