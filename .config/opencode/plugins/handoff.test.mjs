@@ -32,9 +32,17 @@ execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote])
 async function load(directory) {
   let tool
   let hook
+  const builtin = { id: "opencode_session_search", name: "search", options: { namespace: "opencode.session" }, description: "Find past sessions." }
   await plugin.setup({
     location: { directory },
-    tool: { transform: async (add) => add({ add: (definition) => (tool = definition) }) },
+    tool: {
+      transform: async (add) =>
+        add({
+          add: (definition) => (tool = definition),
+          list: () => [builtin],
+          update: (id, change) => id === builtin.id && change(builtin),
+        }),
+    },
     session: { hook: async (_name, callback) => (hook = callback) },
   })
   return {
@@ -45,6 +53,7 @@ async function load(directory) {
         return error.message
       }
     },
+    builtin,
     context: async (sessionID) => {
       const event = { sessionID, system: [{ type: "text", text: "base" }] }
       await hook(event)
@@ -120,6 +129,10 @@ test("a write reopens a closed note", async () => {
 
 test("tracks the gitleaks config", async () => {
   expect(storeGit("ls-files", ".gitleaks.toml").trim()).toBe(".gitleaks.toml")
+})
+
+test("adds the when-to-search trigger to the built-in search", () => {
+  expect(main.builtin.description).toContain("when a fact may have been settled before this session")
 })
 
 test("a new session sees open notes", async () => {
