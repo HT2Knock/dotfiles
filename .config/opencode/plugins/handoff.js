@@ -1,0 +1,488 @@
+import { existsSync } from "node:fs"
+import { appendFile, chmod, mkdir, readdir, writeFile } from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+
+const STORE = process.env.HANDOFF_STORE || path.join(os.homedir(), ".local/share/opencode/handoffs")
+export const STORE_PATH = STORE
+const MISSES = path.join(STORE, "_misses.md")
+const MISSES_HEADER = "# Search misses\n\nAn answer was in tool output and opencode.session.search did not find it.\n\n"
+const PUSH_STATE = path.join(STORE, ".git/handoff-push-state")
+const HEADINGS = ["Goal", "State", "Decisions", "Next steps", "Constraints", "Read first", "User's words"]
+const CONTEXT_LIMIT = 5
+const CONTEXT_MAX_AGE_MS = 14 * 86_400_000
+const CONTEXT_SESSIONS = 500
+const MAX_READ_CHARS = 200_000
+const MAX_SESSIONS = 20
+const TASK_PATTERN = /(?!UTF-|ISO-|RFC-|IEEE-|ANSI-)[A-Z]{2,}-\d+/
+const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+const AUTHOR = ["-c", "user.name=opencode-handoff", "-c", "user.email=handoff@localhost"]
+const ACTIONS = ["read", "write", "list", "close", "note", "status"]
+
+const GITLEAKS_CONFIG = `title = "handoff store"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "url-credentials"
+description = "Password inside a URL, such as scheme://user:password@host"
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\\s:/@'"]+:([^\\s@/'"]+)@[^\\s/'"]+'''
+secretGroup = 1
+keywords = ["://"]
+
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^<[^>]*>$''', '''^\\*+$''', '''^\\$\\{?[A-Za-z_]+\\}?$''', '''(?i)^(redacted|password|pass|xxx+)$''']
+`
+
+const PRE_COMMIT = `#!/usr/bin/env bash
+set -euo pipefail
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "handoff store: gitleaks is missing. Install it with brew, go install, or your package manager." >&2
+  exit 1
+fi
+gitleaks git --staged --no-banner --redact -l error -c "$(git rev-parse --show-toplevel)/.gitleaks.toml"
+`
+
+const DESCRIPTION = `Durable handoff note for one task, kept in git outside the project.
+
+read: the user says continue, resume, or pick up a task. The branch key is used when task is omitted. After reading, check git status and git log, because the code can be newer than the note.
+write: the user asks for a handoff, the context is filling, or work stops mid-task. body is Markdown with these ## headings: ${HEADINGS.join(", ")}. State is the current state only; git keeps the earlier versions. Under "User's words", quote the user verbatim. A write reopens a closed note. task is required when the branch has no ABC-123 key.
+list: the user asks which tasks have notes. project "*" lists every project.
+close: the user says the task is finished or its PR merged.
+note: an answer was in an old tool output and opencode.session.search missed it. The note records the miss.
+status: the user asks about the store. Shows the path, last commit, last push, and gitleaks.
+
+Past conversation is in opencode.session.search and opencode.session.read.`
+
+const SEARCH_TRIGGER =
+  'Call it when the user refers to earlier work, a past decision, or an earlier session, and when a fact may have been settled before this session. Pass scope "all" when the work may have happened in another clone or repository.'
+
+const INPUT = {
+  type: "object",
+  properties: {
+    action: { type: "string", enum: ACTIONS },
+    task: { type: "string", description: 'Task key such as ADAM-1283, or a short slug. Default: the first ABC-123 in the branch name. Required when the branch has none.' },
+    title: { type: "string", description: "write: one-line title. Default: the title already in the note." },
+    body: { type: "string", description: "write: Markdown body with the required ## headings." },
+    text: { type: "string", description: "note: what was searched, and where the answer was." },
+    project: { type: "string", description: 'list: a folder name in the store, or "*" for every project. Default: this project.' },
+  },
+  required: ["action"],
+  additionalProperties: false,
+}
+
+const notesBySession = new Map()
+
+class Refusal extends Error {}
+
+async function spawn(command, args, { input, timeout = 15_000 } = {}) {
+  let child
+  try {
+    child = Bun.spawn([command, ...args], {
+      stdin: input === undefined ? "ignore" : new Blob([input]),
+      stdout: "pipe",
+      stderr: "pipe",
+      signal: AbortSignal.timeout(timeout),
+    })
+  } catch (error) {
+    if (error?.code === "ENOENT") return { missing: true, code: 127, stdout: "", stderr: `${command} is not installed` }
+    throw error
+  }
+  const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+  if (child.signalCode === "SIGTERM") return { code, stdout, stderr: `${command} did not finish within ${timeout / 1000} s`, timeout: true }
+  return { code, stdout, stderr }
+}
+
+const git = (cwd, args, options) => spawn("git", ["-C", cwd, ...args], options)
+const storeGit = (args, options) => spawn("git", ["-C", STORE, ...AUTHOR, ...args], options)
+
+function failed(step, result) {
+  return new Refusal(`${step} failed: ${(result.stderr || result.stdout).trim().split("\n")[0]}`)
+}
+
+async function ensureStore() {
+  await mkdir(STORE, { recursive: true, mode: 0o700 })
+  if (!existsSync(path.join(STORE, ".git"))) {
+    const init = await git(STORE, ["init", "-q", "-b", "main"])
+    if (init.code !== 0) throw failed(`git init ${STORE}`, init)
+  }
+  const hooks = path.join(STORE, ".git/hooks")
+  await mkdir(hooks, { recursive: true })
+  const hook = path.join(hooks, "pre-commit")
+  await writeFile(hook, PRE_COMMIT)
+  await chmod(hook, 0o755)
+  const local = await git(STORE, ["config", "--local", "core.hooksPath", hooks])
+  if (local.code !== 0) throw failed("git config core.hooksPath", local)
+  const config = path.join(STORE, ".gitleaks.toml")
+  if (!existsSync(config)) await writeFile(config, GITLEAKS_CONFIG)
+  if (!existsSync(MISSES)) await writeFile(MISSES, MISSES_HEADER)
+  await trackConfig()
+}
+
+async function trackConfig() {
+  const tracked = await storeGit(["ls-files", "--error-unmatch", ".gitleaks.toml"])
+  if (tracked.code === 0) return
+  await storeGit(["add", "--", ".gitleaks.toml"])
+  const result = await storeGit(["commit", "-q", "-m", "init: gitleaks config", "--", ".gitleaks.toml"])
+  if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) throw failed("git commit .gitleaks.toml", result)
+}
+
+async function projectOf(directory) {
+  const common = await git(directory, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
+  if (common.code !== 0) return { name: path.basename(directory) || "root", repo: undefined }
+  const gitDir = common.stdout.trim()
+  const repo = path.basename(gitDir) === ".git" ? path.dirname(gitDir) : gitDir.replace(/\.git$/, "")
+  return { name: path.basename(repo) || "root", repo }
+}
+
+async function gitFacts(directory) {
+  const [branch, sha] = await Promise.all([
+    git(directory, ["rev-parse", "--abbrev-ref", "HEAD"]),
+    git(directory, ["rev-parse", "--short", "HEAD"]),
+  ])
+  return {
+    branch: branch.code === 0 ? branch.stdout.trim() : undefined,
+    sha: sha.code === 0 ? sha.stdout.trim() : undefined,
+  }
+}
+
+async function resolveTask(input, directory, required) {
+  const explicit = input.task?.trim()
+  if (explicit) {
+    if (!SAFE_NAME.test(explicit)) throw new Refusal(`task "${explicit}" must use letters, digits, ".", "_" or "-". Call again with a safe task.`)
+    return explicit
+  }
+  const { branch } = await gitFacts(directory)
+  const match = branch?.match(TASK_PATTERN)
+  if (match) return match[0]
+  if (required) throw new Refusal(`The branch "${branch ?? "(none)"}" has no ABC-123 key. Call again with task, for example task: "homelab-dns".`)
+  return undefined
+}
+
+function parse(content) {
+  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
+  if (!match) return { meta: {}, body: content }
+  const meta = {}
+  let listKey
+  for (const line of match[1].split("\n")) {
+    const item = line.match(/^\s+-\s+(.*)$/)
+    if (item && listKey) {
+      meta[listKey].push(decode(item[1]))
+      continue
+    }
+    const pair = line.match(/^([A-Za-z_]+):\s*(.*)$/)
+    if (!pair) continue
+    listKey = pair[2] === "" ? pair[1] : undefined
+    meta[pair[1]] = pair[2] === "" ? [] : decode(pair[2])
+  }
+  return { meta, body: match[2] }
+}
+
+function decode(value) {
+  if (!value.startsWith('"')) return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
+}
+
+function render(meta, body) {
+  const lines = ["---"]
+  for (const [key, value] of Object.entries(meta)) {
+    if (value === undefined) continue
+    if (Array.isArray(value)) lines.push(`${key}:`, ...value.map((item) => `  - ${JSON.stringify(item)}`))
+    else lines.push(`${key}: ${JSON.stringify(value)}`)
+  }
+  return `${lines.join("\n")}\n---\n\n${body.trim()}\n`
+}
+
+function missingHeadings(body) {
+  const headings = [...body.matchAll(/^#{2,3}\s+(.+?)\s*$/gm)].map((m) => m[1].toLowerCase().replace(/[’‘]/g, "'"))
+  return HEADINGS.filter((name) => !headings.some((heading) => heading.startsWith(name.toLowerCase())))
+}
+
+async function scanSecrets(content) {
+  const result = await spawn(
+    "gitleaks",
+    ["stdin", "--no-banner", "--redact", "-l", "error", "-c", path.join(STORE, ".gitleaks.toml"), "--report-format", "json", "--report-path", "-"],
+    { input: content },
+  )
+  if (result.missing) throw new Refusal("gitleaks is not installed, so the secret check cannot run. Install it with brew, go install, or your package manager.")
+  if (result.code === 0) return
+  const findings = safeJson(result.stdout)
+  if (!Array.isArray(findings)) throw new Refusal(`gitleaks failed: ${(result.stderr || result.stdout).trim().split("\n")[0]}`)
+  const lines = findings.map((finding) => `line ${finding.StartLine} (${finding.RuleID})`).join(", ")
+  throw new Refusal(`Write refused. gitleaks found a possible secret at ${lines}. Replace it with a placeholder such as <password> and call write again.`)
+}
+
+function safeJson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+async function commit(files, message) {
+  const add = await storeGit(["add", "--", ...files])
+  if (add.code !== 0) throw failed("git add", add)
+  const result = await storeGit(["commit", "-q", "-m", message, "--", ...files])
+  if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) {
+    await storeGit(["reset", "-q", "--", ...files])
+    throw failed("git commit", result)
+  }
+  pushQueue = pushQueue.then(push, push)
+}
+
+let pushQueue = Promise.resolve()
+
+async function head() {
+  const result = await storeGit(["rev-parse", "HEAD"])
+  return result.code === 0 ? result.stdout.trim() : ""
+}
+
+async function push() {
+  const remotes = await storeGit(["remote"])
+  let state
+  if (!remotes.stdout.split("\n").includes("origin")) {
+    state = 'skipped: no remote "origin"'
+  } else {
+    const options = { timeout: 120_000 }
+    let result = await storeGit(["push", "-q", "origin", "HEAD:main"], options)
+    if (result.code !== 0 && /non-fast-forward|fetch first|cannot lock ref|rejected/.test(result.stderr + result.stdout)) {
+      const pull = await storeGit(["pull", "-q", "--rebase", "origin", "main"], options)
+      if (pull.code === 0) result = await storeGit(["push", "-q", "origin", "HEAD:main"], options)
+      else {
+        await storeGit(["rebase", "--abort"])
+        result = pull
+      }
+    }
+    state = result.code === 0 ? "ok" : `failed: ${(result.stderr || result.stdout).trim().split("\n")[0]}`
+  }
+  await writeFile(PUSH_STATE, `${JSON.stringify({ at: new Date().toISOString(), state, sha: await head() })}\n`)
+}
+
+async function pushStatus() {
+  const current = await head()
+  if (!existsSync(PUSH_STATE)) return "no push yet"
+  const raw = (await Bun.file(PUSH_STATE).text()).trim()
+  const state = safeJson(raw)
+  if (!state?.sha) return raw
+  if (state.sha !== current) return `pending: commit ${current.slice(0, 7)} is newer than the last push (${state.state})`
+  return `${state.state} at ${state.at}`
+}
+
+async function notes(project) {
+  const names = project === "*" ? (await readdir(STORE, { withFileTypes: true })).filter((entry) => entry.isDirectory() && entry.name !== ".git").map((entry) => entry.name) : [project]
+  const found = []
+  for (const name of names) {
+    const dir = path.join(STORE, name)
+    if (!existsSync(dir)) continue
+    for (const entry of await readdir(dir)) {
+      if (!entry.endsWith(".md")) continue
+      const file = path.join(dir, entry)
+      const { meta } = parse(await Bun.file(file).text())
+      found.push({
+        file,
+        project: name,
+        task: entry.slice(0, -3),
+        title: meta.title ?? "",
+        status: meta.status ?? "open",
+        updated: meta.updated ?? new Date(Bun.file(file).lastModified).toISOString(),
+      })
+    }
+  }
+  return found.sort((a, b) => b.updated.localeCompare(a.updated))
+}
+
+function age(iso) {
+  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
+  if (Number.isNaN(days)) return "unknown"
+  return days <= 0 ? "today" : `${days}d ago`
+}
+
+const line = (note) => `${note.status.padEnd(4)}  ${note.project}/${note.task}  ${age(note.updated)}  ${note.title}  ${note.file}`
+
+async function writeNote(input, sessionID, directory) {
+  const body = input.body?.trim()
+  if (!body) throw new Refusal("write needs body. Call again with a Markdown body.")
+  const missing = missingHeadings(body)
+  if (missing.length) throw new Refusal(`Body needs these ## headings: ${missing.join(", ")}. Add them and call write again.`)
+  const project = await projectOf(directory)
+  const task = await resolveTask(input, directory, true)
+  const file = path.join(STORE, project.name, `${task}.md`)
+  const previous = existsSync(file) ? parse(await Bun.file(file).text()).meta : {}
+  const title = input.title?.trim() || previous.title
+  if (!title) throw new Refusal("write needs title for a new note. Call again with a one-line title.")
+  const facts = await gitFacts(directory)
+  const sessions = Array.isArray(previous.source_sessions) ? previous.source_sessions : []
+  const content = render(
+    {
+      ...previous,
+      title,
+      task,
+      project: project.name,
+      directory,
+      branch: facts.branch,
+      sha: facts.sha,
+      status: "open",
+      created: previous.created ?? new Date().toISOString(),
+      updated: new Date().toISOString(),
+      source_sessions: [...sessions.filter((id) => id !== sessionID), sessionID].slice(-MAX_SESSIONS),
+    },
+    body,
+  )
+  await scanSecrets(content)
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, content)
+  await commit([path.relative(STORE, file)], `${project.name}/${task}: write\n\nsession: ${sessionID}`)
+  notesBySession.delete(sessionID)
+  return `Wrote ${file}. Committed; the push runs in the background. Tell the user the path and the next steps.`
+}
+
+async function readNote(input, directory) {
+  const project = await projectOf(directory)
+  const task = await resolveTask(input, directory, false)
+  if (!task) {
+    const open = (await notes(project.name)).filter((note) => note.status === "open")
+    if (!open.length) return `The branch has no ABC-123 key and project ${project.name} has no open notes. Call list, or search past sessions with opencode.session.search.`
+    return `The branch has no ABC-123 key. Open notes for ${project.name}; call read with one task:\n${open.map(line).join("\n")}`
+  }
+  const here = path.join(STORE, project.name, `${task}.md`)
+  if (existsSync(here)) return present(here, await Bun.file(here).text())
+  const elsewhere = (await notes("*")).find((note) => note.task === task)
+  if (elsewhere) return present(elsewhere.file, await Bun.file(elsewhere.file).text(), elsewhere.project)
+  return `No note for task ${task}. Try opencode.session.search with a phrase from the task.`
+}
+
+function present(file, content, project) {
+  const cut = content.length > MAX_READ_CHARS ? `${content.slice(0, MAX_READ_CHARS)}\n[cut at ${MAX_READ_CHARS} characters]` : content
+  return project ? `${file} (project ${project})\n\n${cut}` : `${file}\n\n${cut}`
+}
+
+async function listNotes(input, directory) {
+  const project = input.project?.trim() || (await projectOf(directory)).name
+  if (project !== "*" && !SAFE_NAME.test(project)) throw new Refusal(`project "${project}" must be a folder name in the store, or "*".`)
+  const found = await notes(project)
+  if (!found.length) return project === "*" ? "No notes in any project." : `No notes for project ${project}. Call write to make the first one.`
+  return found.map(line).join("\n")
+}
+
+async function closeNote(input, sessionID, directory) {
+  const project = await projectOf(directory)
+  const task = await resolveTask(input, directory, true)
+  const file = path.join(STORE, project.name, `${task}.md`)
+  if (!existsSync(file)) throw new Refusal(`No note for ${project.name}/${task}. Call list to see the tasks.`)
+  const { meta, body } = parse(await Bun.file(file).text())
+  await writeFile(file, render({ ...meta, status: "done", updated: new Date().toISOString() }, body))
+  await commit([path.relative(STORE, file)], `${project.name}/${task}: close\n\nsession: ${sessionID}`)
+  notesBySession.delete(sessionID)
+  return `Closed ${file}. New sessions no longer list it.`
+}
+
+async function recordMiss(input, sessionID, directory) {
+  const text = input.text?.trim()
+  if (!text) throw new Refusal("note needs text: what was searched, and where the answer was.")
+  const project = await projectOf(directory)
+  const entry = `- ${new Date().toISOString()} ${project.name} ${sessionID}: ${text.replace(/\s+/g, " ")}\n`
+  await scanSecrets(entry)
+  await appendFile(MISSES, entry)
+  await commit([path.relative(STORE, MISSES)], `note: search miss\n\nsession: ${sessionID}`)
+  const count = (await Bun.file(MISSES).text()).split("\n").filter((row) => row.startsWith("- ")).length
+  return `Recorded in ${MISSES} (${count} misses). At 3 misses in 2 weeks, build the tool-output index.`
+}
+
+async function status() {
+  const [log, remotes, gitleaks, found, pushed] = await Promise.all([
+    storeGit(["log", "-1", "--format=%h %cI %s"]),
+    storeGit(["remote", "-v"]),
+    spawn("gitleaks", ["version"]),
+    notes("*"),
+    pushStatus(),
+  ])
+  return [
+    `store: ${STORE}`,
+    `notes: ${found.length} (${found.filter((note) => note.status === "open").length} open)`,
+    `last commit: ${log.stdout.trim() || "none"}`,
+    `remote: ${remotes.stdout.trim().split("\n")[0] || "none"}`,
+    `last push: ${pushed}`,
+    `gitleaks: ${gitleaks.missing ? "missing, writes are refused" : gitleaks.stdout.trim()}`,
+  ].join("\n")
+}
+
+async function contextNote(directory) {
+  const project = await projectOf(directory)
+  const cutoff = Date.now() - CONTEXT_MAX_AGE_MS
+  const open = (await notes(project.name))
+    .filter((note) => note.status === "open" && Date.parse(note.updated) >= cutoff)
+    .slice(0, CONTEXT_LIMIT)
+  if (!open.length) return ""
+  const rows = open.map((note) => `- ${note.task}: ${note.title} (${age(note.updated)})`)
+  return `\n\nOpen handoff notes for ${project.name}. When the user continues one, call handoff with action "read" and that task first:\n${rows.join("\n")}`
+}
+
+async function run(input, sessionID, directory) {
+  switch (input.action) {
+    case "write":
+      return writeNote(input, sessionID, directory)
+    case "read":
+      return readNote(input, directory)
+    case "list":
+      return listNotes(input, directory)
+    case "close":
+      return closeNote(input, sessionID, directory)
+    case "note":
+      return recordMiss(input, sessionID, directory)
+    case "status":
+      return status()
+    default:
+      throw new Refusal(`action must be one of: ${ACTIONS.join(", ")}.`)
+  }
+}
+
+export default {
+  id: "personal.handoff",
+  async setup(ctx) {
+    const directory = ctx.location.directory
+    await ensureStore()
+
+    await ctx.tool.transform((tools) => {
+      const search = tools.list().find((tool) => tool.name === "search" && tool.options?.namespace === "opencode.session")
+      if (search) tools.update(search.id, (tool) => (tool.description = `${tool.description} ${SEARCH_TRIGGER}`))
+
+      tools.add({
+        name: "handoff",
+        options: { codemode: false },
+        description: DESCRIPTION,
+        input: INPUT,
+        execute: async (input, toolCtx) => {
+          try {
+            return { content: await run(input, toolCtx.sessionID, directory) }
+          } catch (error) {
+            if (error instanceof Refusal) throw new Error(error.message)
+            throw error
+          }
+        },
+      })
+    })
+
+    await ctx.session.hook("context", async (event) => {
+      try {
+        if (!notesBySession.has(event.sessionID)) {
+          if (notesBySession.size >= CONTEXT_SESSIONS) notesBySession.delete(notesBySession.keys().next().value)
+          notesBySession.set(event.sessionID, await contextNote(directory))
+        }
+        const note = notesBySession.get(event.sessionID)
+        if (!note) return
+        const last = event.system.findLastIndex((part) => typeof part?.text === "string")
+        if (last === -1) return
+        event.system[last] = { ...event.system[last], text: event.system[last].text + note }
+      } catch (error) {
+        console.error("handoff context note failed", error)
+      }
+    })
+  },
+}
