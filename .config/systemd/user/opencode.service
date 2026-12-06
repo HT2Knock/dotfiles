@@ -9,7 +9,7 @@ Environment=PATH=/usr/bin:/usr/local/bin:/home/t2knock/.local/bin:/home/t2knock/
 # The Exa websearch key. systemd does not read shell startup files, so without
 # this the server searches anonymously and hits the anonymous rate limit (HTTP 429).
 EnvironmentFile=%h/.secrets/opencode-env.zsh
-ExecStart=/usr/bin/opencode serve --service
+ExecStart=%h/.opencode/bin/opencode serve --service
 Restart=always
 RestartSec=5
 WorkingDirectory=%h
