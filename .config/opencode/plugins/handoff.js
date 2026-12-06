@@ -39,7 +39,7 @@ regexes = ['''^<[^>]*>$''', '''^\\*+$''', '''^\\$\\{?[A-Za-z_]+\\}?$''', '''(?i)
 const PRE_COMMIT = `#!/usr/bin/env bash
 set -euo pipefail
 if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "handoff store: gitleaks is missing. Run: brew install gitleaks" >&2
+  echo "handoff store: gitleaks is missing. Install it with brew, go install, or your package manager." >&2
   exit 1
 fi
 gitleaks git --staged --no-banner --redact -l error -c "$(git rev-parse --show-toplevel)/.gitleaks.toml"
@@ -111,10 +111,8 @@ async function ensureStore() {
   const hooks = path.join(STORE, ".git/hooks")
   await mkdir(hooks, { recursive: true })
   const hook = path.join(hooks, "pre-commit")
-  if (!existsSync(hook)) {
-    await writeFile(hook, PRE_COMMIT)
-    await chmod(hook, 0o755)
-  }
+  await writeFile(hook, PRE_COMMIT)
+  await chmod(hook, 0o755)
   const local = await git(STORE, ["config", "--local", "core.hooksPath", hooks])
   if (local.code !== 0) throw failed("git config core.hooksPath", local)
   const config = path.join(STORE, ".gitleaks.toml")
@@ -212,7 +210,7 @@ async function scanSecrets(content) {
     ["stdin", "--no-banner", "--redact", "-l", "error", "-c", path.join(STORE, ".gitleaks.toml"), "--report-format", "json", "--report-path", "-"],
     { input: content },
   )
-  if (result.missing) throw new Refusal("gitleaks is not installed, so the secret check cannot run. Run: brew install gitleaks")
+  if (result.missing) throw new Refusal("gitleaks is not installed, so the secret check cannot run. Install it with brew, go install, or your package manager.")
   if (result.code === 0) return
   const findings = safeJson(result.stdout)
   if (!Array.isArray(findings)) throw new Refusal(`gitleaks failed: ${(result.stderr || result.stdout).trim().split("\n")[0]}`)
