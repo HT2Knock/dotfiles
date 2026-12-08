@@ -62,3 +62,6 @@ export DOCKER_HOST="unix://$HOME/.orbstack/run/docker.sock"
 export TODO_DIR="$HOME/Documents/T2Knock/JT-notes/personal"
 export TODO_FILE="$TODO_DIR/todo.txt"
 export DONE_FILE="$TODO_DIR/done.txt"
+
+# modern-web-guidance CLI: no usage telemetry
+export DISABLE_TELEMETRY=1
