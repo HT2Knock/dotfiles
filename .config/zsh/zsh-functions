@@ -134,10 +134,10 @@ function oc-tab() {
     rex run --interactive --cwd "$PWD" -- env OPENCODE_ENABLE_EXA=1 opencode "$@"
 }
 
-wt() {
-  local selected
-  selected=$(git worktree list | fzf --height 40% --reverse --prompt="Worktree > " | awk '{print $1}')
-  [[ -n "$selected" ]] && cd "$selected"
+function wt() {
+    local selected
+    selected=$(git worktree list | fzf --height 40% --reverse --prompt="Worktree > " | awk '{print $1}')
+    [[ -n "$selected" ]] && cd "$selected"
 }
 
 function lab-forward() {
