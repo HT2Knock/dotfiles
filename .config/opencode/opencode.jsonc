@@ -35,7 +35,7 @@
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
       },
-      "grep": {
+      "github": {
         "type": "remote",
         "url": "https://mcp.grep.app",
       },
