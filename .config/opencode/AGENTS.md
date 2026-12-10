@@ -11,8 +11,7 @@
   changes.
 - State assumptions and tradeoffs. Ask when the answer changes the work.
 - Prove work on the real artifact: run the feature, read the value, inspect the
-  diff. A passing compile is not proof. The `diagnosing-bugs` skill owns the
-  feedback loop.
+  diff. A passing compile is not proof.
 - Keep long-running work visible in Rex:
   `rex run --focus=false --json -- <command>`, then read it with
   `rex capture -b <block_id>`. Use `nohup` or `&` only when the work must
