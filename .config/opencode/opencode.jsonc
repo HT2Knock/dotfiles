@@ -31,7 +31,7 @@
         "type": "local",
         "command": ["/Users/ht2knock/.local/bin/browse", "mcp"],
       },
-      "github": {
+      "github_code_search": {
         "type": "remote",
         "url": "https://mcp.grep.app",
       },
