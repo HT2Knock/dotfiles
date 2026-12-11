@@ -43,7 +43,7 @@ notes_dir="$(find_notes_dir)" || {
   exit 1
 }
 readonly NOTES_DIR="$notes_dir"
-readonly ROUTINE="$NOTES_DIR/routines/workout-coach.md"
+readonly AGENT_FILE="$NOTES_DIR/.opencode/agents/workout-coach.md"
 
 TOPIC="$(read_topic)"
 readonly TOPIC
@@ -66,7 +66,7 @@ if ((TEST == 0 && FORCE == 0)) && ! within_hours 5 10; then
   exit 0
 fi
 
-[[ -f "$ROUTINE" ]] || fail "routine file missing: $ROUTINE"
+[[ -f "$AGENT_FILE" ]] || fail "agent file missing: $AGENT_FILE"
 command -v jq >/dev/null || fail "jq not found"
 command -v ntfy >/dev/null || fail "ntfy not found"
 
@@ -100,10 +100,9 @@ ensure_daily_notes
 rm -f "$MESSAGE_FILE" "$RUN_JSON"
 
 prompt="Write today's training message to $MESSAGE_FILE.
+Today is $TODAY. Work in $NOTES_DIR."
 
-$(cat "$ROUTINE")"
-
-runner=(opencode run --model "$MODEL" --title "Workout coach $TODAY" --format json)
+runner=(opencode run --agent workout-coach --model "$MODEL" --title "Workout coach $TODAY" --format json)
 if command -v timeout >/dev/null; then
   runner=(timeout "$TIMEOUT_SECONDS" "${runner[@]}")
 fi
