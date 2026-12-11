@@ -21,7 +21,8 @@
     "new_location": "launch",
     "verbosity": "medium",
     "image_preview": true,
-    "grouping": "auto"
+    "grouping": "auto",
+    "tps": true
   },
   "prompt": {
     "image_preview": true
