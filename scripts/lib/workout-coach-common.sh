@@ -9,14 +9,9 @@ log() {
 }
 
 find_notes_dir() {
-  local candidate
-  for candidate in "$HOME/JT-notes" "$HOME/Documents/T2Knock/JT-notes"; do
-    if [[ -d "$candidate/routines" ]]; then
-      printf '%s\n' "$candidate"
-      return 0
-    fi
-  done
-  return 1
+  local candidate="${NOTES_DIR:-$HOME/JT-notes}"
+  [[ -d "$candidate/routines" ]] || return 1
+  printf '%s\n' "$candidate"
 }
 
 init_state() {
