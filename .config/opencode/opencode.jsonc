@@ -43,6 +43,15 @@
         "type": "remote",
         "url": "http://100.72.20.11:8788/mcp"
       },
+      "rea": {
+        "type": "local",
+        "command": [
+          "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/node",
+          "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/rea",
+          "mcp"
+        ],
+        "disabled": false
+      },
     },
   },
 }
