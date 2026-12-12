@@ -1,23 +1,19 @@
 ---
 name: teams-browser
 description: >-
-  Read Microsoft Teams as the signed-in user from the Teams web app's local
-  store, with the `teams` CLI or the browse tool. Use for Teams chats, messages,
-  search, unread, mentions, and channels when the user is signed in at
-  teams.cloud.microsoft in Helium. Needs no token, no Graph, and no admin
-  consent.
+  Read Microsoft Teams chats, channels, unread items, mentions, and message
+  search from a signed-in teams.cloud.microsoft tab in Helium.
 ---
 
 # teams-browser
 
-Read the copy of Teams that the web app keeps in the browser. No claude.ai
-connector, no Microsoft token, no network call.
+Read the Teams data the web app keeps in the browser. The reader runs inside the
+Teams page against the app's own local store.
 
 ## CLI
 
-`teams` is on PATH through `~/.local/bin/teams` and runs the reader through the
-browse extension (`browse eval`). It needs no DevTools port, so it never shows
-the remote-debugging prompt.
+`teams` is on PATH at `~/.local/bin/teams`. It runs through the browse
+extension, so it needs no DevTools port.
 
 ```bash
 teams chats [--limit N] [--query TEXT] [--table]
@@ -41,9 +37,10 @@ Environment:
 ## Agent path (no CLI)
 
 1. Get the tab with `browse.tabs`. Use the tab at `https://teams.cloud.microsoft/`.
-   If none, open one and call `browse.handoff` for SSO.
-2. Read `scripts/read-teams-idb.js`. Replace `__CONFIG__` with a JSON config.
-3. Run it with `browse.eval`, `world: "main"`, on that tab.
+   If none, open one and call `browse.handoff` so the user completes SSO.
+2. Read `scripts/read-teams-idb.js` and replace `__CONFIG__` with a JSON config.
+3. Run it with `browse.eval`, `world: "main"`, on that tab. Done when the result
+   has `chatCount > 0` or the rows the question needs.
 
 Config modes: `chats`, `messages`, `search`, `unread`, `mentions`, `threads`.
 Same fields as the CLI.
@@ -61,15 +58,16 @@ message times.
 
 ## Limits
 
-- Reads only chats this browser has synced. A chat that never opened can be
-  empty. Open it in the UI, wait, and retry.
-- `lastAt` shows cache age; data can be hours old.
-- No tenant-wide search, no mail, SharePoint, or calendar.
+- Scope: chats this browser has synced. A chat that never opened can be empty;
+  open it in the UI, wait, and rerun.
+- `lastAt` is cache age; data can be hours old.
+- Mail, SharePoint, calendar, and tenant-wide search need another source;
+  `m365-connector` covers them through the claude.ai connector.
 - Writes use the UI: click the chat, click the compose box, type, press Enter.
-- Do not copy, print, or store access tokens. The tenant blocks all Graph apps
-  without admin consent; do not try to work around it.
+- Keep access tokens out of output and files. Graph apps need admin consent in
+  this tenant, so use the local-store path.
 
 ## Verify
 
-`teams doctor` must return `"ok": true` with `chats > 0`. If it fails, the tab is
-not signed in, Helium has no debugging port, or the store is empty.
+`teams doctor` returns `"ok": true` with `chats > 0`. If it fails, the tab is not
+signed in or the store is empty.
