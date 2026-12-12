@@ -41,16 +41,21 @@
       },
       "personal_log": {
         "type": "remote",
-        "url": "http://100.72.20.11:8788/mcp"
+        "url": "http://100.72.20.11:8788/mcp",
       },
-      "rea": {"environment":{"GHIDRA_INSTALL_DIR":"/opt/homebrew/opt/ghidra/libexec","JAVA_HOME":"/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home","REA_KUNA_COMMAND":"/opt/homebrew/bin/kuna"},
+      "reverse_engineer": {
+        "environment": {
+          "GHIDRA_INSTALL_DIR": "/opt/homebrew/opt/ghidra/libexec",
+          "JAVA_HOME": "/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home",
+          "REA_KUNA_COMMAND": "/opt/homebrew/bin/kuna",
+        },
         "type": "local",
         "command": [
           "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/node",
           "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/rea",
-          "mcp"
+          "mcp",
         ],
-        "disabled": false
+        "disabled": false,
       },
     },
   },
