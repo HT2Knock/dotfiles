@@ -34,3 +34,4 @@ npm
 # gcx CLI config (stores the Grafana credential in plaintext)
 .config/gcx/
 .gcx.yaml
+*.rea.backup
