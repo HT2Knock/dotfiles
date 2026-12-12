@@ -1,24 +1,25 @@
 ---
-name: m365-teams
+name: m365-connector
 description: >-
-  Read Microsoft 365 as the signed-in user: Teams chats and channels, SharePoint
-  files, Outlook mail, and calendars, through the claude.ai connector in Claude
-  Code. Use for any Teams, SharePoint, or M365 search or read request. Prefer
-  this over browser automation.
-allowed-tools: Bash(claude:*)
+  Read SharePoint files, Outlook mail, and calendars as the signed-in user
+  through the claude.ai Microsoft 365 connector in Claude Code. Use for M365
+  surfaces other than Teams reads, which teams-browser covers.
 ---
 
-# m365-teams
+# m365-connector
 
 Answer Microsoft 365 questions by asking Claude Code. Claude Code has the
 claude.ai Microsoft 365 connector attached, so it calls Microsoft Graph as the
 signed-in user. No local Microsoft token and no tenant admin consent are needed.
 
+Teams reads use `teams-browser`, which reads the local store in the browser.
+This skill covers SharePoint, Outlook mail, calendars, and people.
+
 ## Run
 
 ```bash
 claude -p "<question>" \
-  --allowedTools "mcp__claude_ai_Microsoft_365__teams_list_chats" \
+  --allowedTools "mcp__claude_ai_Microsoft_365__outlook_email_search" \
   --append-system-prompt "Read only: never call a tool that sends, posts, uploads, or deletes." \
   --output-format text
 ```
@@ -40,19 +41,17 @@ tools.
 
 | Need | Tools |
 | --- | --- |
-| Teams chats | `teams_list_chats`, `chat_message_search` |
-| Teams channels | `teams_list_teams`, `teams_list_channels`, `teams_list_channel_messages` |
 | SharePoint, OneDrive | `sharepoint_search`, `sharepoint_folder_search` |
 | Outlook mail | `outlook_email_search` |
 | Calendar | `outlook_calendar_search`, `find_meeting_availability` |
 | People | `get_me`, `search_people` |
 | Open one result | `read_resource` |
 
-Many results return a reference that `read_resource` expands, such as a chat or
-a file. Allow `read_resource` with any read set.
+Many results return a reference that `read_resource` expands, such as a file.
+Allow `read_resource` with any read set.
 
-Write tools exist, such as `teams_send_chat_message`. Add one only when the user
-asks to change data.
+Write tools exist, such as a mail send tool. Add one only when the user asks to
+change data.
 
 ## Auth
 
