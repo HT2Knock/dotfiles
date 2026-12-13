@@ -1,15 +1,15 @@
 # Migration inventory
 
 What each machine needs from the mise migration, and where every item now
-lives. The Mac column is the remaining work; knockon is done.
+lives. Both machines run `main`; the open work is the macOS package list, the
+last four skills, and the age identity on the Mac.
 
 ## Sources
 
 - knockon: `~/dotfiles` on `main`.
-- Mac: `~/dotfiles`, branch `main`, with the Neovim work on `mac-dotfile` until
-  the branch is merged and archived.
-- Skills: `~/src/agent-skills` on knockon, `~/.agents` on the Mac. The Mac is
-  the source of truth.
+- Mac: `~/dotfiles` on `main`, cloned fresh on 2026-12-13. The old stow clone is
+  at `~/dotfiles.pre-mise` until it is deleted.
+- Skills: `~/src/agent-skills` on both machines, at the same commit.
 - Package lists: `packages/repo.txt` and `packages/aur.txt` before the
   migration. `[bootstrap.packages]` after it.
 
@@ -30,9 +30,9 @@ lives. The Mac column is the remaining work; knockon is done.
 
 ## knockon, done
 
-- Groups: `home` (109 files) and `linux` (76 files). `[bootstrap]
+- Groups: `home` (87 files) and `linux` (78 files). `[bootstrap]
   dotfile_groups = ["home", "linux"]` in `config.linux.toml`.
-- Neovim 0.13.0 from mise, `vim.pack` with 28 locked plugins, native `lsp/`
+- Neovim 0.13.0 from mise, `vim.pack` with 29 locked plugins, native `lsp/`
   with 14 servers, fzf-lua for every picker.
 - Packages: 295 entries in `[bootstrap.packages]`, all installed. The tools that
   `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
@@ -65,8 +65,6 @@ lives. The Mac column is the remaining work; knockon is done.
   force-pushed, and `gitleaks git` now reports no finding. GitHub keeps the old
   commits reachable by SHA until it deletes them, so rotation is the fix that
   works whatever GitHub does.
-- Every other clone still has the old history. The Mac must fetch the rewritten
-  refs or clone again before it pushes.
 - `opencode` lives once, from the official installer at `~/.opencode/bin`. The
   `pacman:opencode` declaration is gone; remove the package itself with
   `sudo pacman -Rns opencode`.
@@ -75,19 +73,36 @@ lives. The Mac column is the remaining work; knockon is done.
   wipe, so no config can declare them. Both now take restic from
   `[bootstrap.packages]` instead of installing it.
 - `~/src/agent-skills/README.md` still says the clone must land at `~/.agents`,
-  while knockon clones to `~/src/agent-skills`.
+  while both machines clone to `~/src/agent-skills`.
+
+## Mac, done
+
+- Fresh clone of `main` at `~/dotfiles`; the old stow clone is at
+  `~/dotfiles.pre-mise`. Groups: `home` (87 links) and `macos` (5 links).
+- Neovim 0.13.0 from mise with all 29 locked plugins.
+- `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
+  source. 33 skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`.
+- opencode 2.5.1: 5 MCP servers and 7 plugins load. The macOS-only entries live
+  in `macos/.config/opencode/opencode.json`.
+- AeroSpace, the macOS Ghostty values, and `zshenv-local`/`zsh-local` deploy
+  from the `macos` group.
+- `mise run doctor` passes.
 
 ## Mac, open
 
-- Branch `mac-dotfile` holds newer Neovim work. Merge it after the native
-  rewrite, because that rewrite replaced the plugin layer.
-- Install mise, then `mise bootstrap` for brew, casks, macOS defaults, and
-  LaunchAgents.
-- Move `~/.agents` to `~/src/agent-skills`, push the newer skills, then
-  `mise skills sync --global`.
-- Classify the work-only skills (`m365-connector`, `teams-browser`) into a
-  private work source.
-- Inventory `~/.local/bin` and the three extra OpenCode plugins
-  (`block-repo-instructions`, `strip-mcp-instructions`, `strip-no-chaining`).
+- Declare `[bootstrap.packages]` for brew formulae and casks in
+  `config.macos.toml`. Nothing is declared today, so `mise bootstrap` skips the
+  packages section on the Mac.
+- The four dotfiles-local skills (`browse`, `firecrawl-local`,
+  `m365-connector`, `teams-browser`) live only in `~/dotfiles.pre-mise`. The
+  first two belong in `~/src/agent-skills`; the last two need a private work
+  source.
+- `~/.config/age/keys.txt` is absent, so `fnox` cannot decrypt the secret values
+  on the Mac.
+- The repository's `browser` skill carries knockon wording and should merge into
+  the shared `browse` skill.
+- `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
+  `plannotator`, and others) that no declaration owns.
 - `verify-on-mac` and `wip-handoff` need a host argument instead of a
   hardcoded hostname.
