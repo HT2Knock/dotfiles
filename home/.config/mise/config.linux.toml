@@ -339,10 +339,10 @@ set -euo pipefail
 
 [[ "$(findmnt -no FSTYPE /)" == btrfs ]] || exit 0
 
-# The steps below need root. sudo -v prompts when a terminal can answer and fails
-# at once when none can, so an unattended run reports the skip instead.
-if ! sudo -n true 2>/dev/null && ! sudo -v; then
-  printf '[bootstrap] skipped the snapper and plocate setup: no terminal for sudo\n'
+# The steps below need root. The task never prompts, because an unattended run
+# cannot answer, so it uses a cached credential and otherwise reports the step.
+if ! sudo -n true 2>/dev/null; then
+  printf '[bootstrap] snapper and plocate need root: run "sudo -v" first, then mise bootstrap\n'
   exit 0
 fi
 

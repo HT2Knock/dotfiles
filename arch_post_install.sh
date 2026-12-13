@@ -47,7 +47,9 @@ export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 log "Deploying the dotfiles"
 MISE_CONFIG_DIR="$REPO_DIR/home/.config/mise" mise bootstrap --only dotfiles --yes
 
+# Prime the sudo credential so the bootstrap task needs no prompt.
 log "Applying packages, tools, dotfiles, and files"
+sudo -v
 mise bootstrap --yes
 
 log "Done. Start a new shell, then run: mise run doctor"
