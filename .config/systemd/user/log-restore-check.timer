@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly restore check for the personal record store snapshot
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

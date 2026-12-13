@@ -1,0 +1,6 @@
+[Unit]
+Description=Restore check for the personal record store snapshot
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/log restore-check

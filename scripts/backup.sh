@@ -29,6 +29,7 @@ restic backup "$HOME" \
 	--exclude "$HOME/.local/share/nvim" \
 	--exclude "$HOME/.local/share/zinit" \
 	--exclude "$HOME/.local/share/Trash" \
+	--exclude "$HOME/.local/share/log" \
 	--exclude "$HOME/Pictures/walle" \
 	--exclude "$HOME/.config/restic" \
 	--tag "$(hostname -s)"
