@@ -1,10 +1,11 @@
-[bootstrap.packages]
-[bootstrap]
-
-# CLI tools in [tools] are not listed here; mise installs those.
 # Linux host values. auto_env in miserc.toml loads this file on Linux only.
-# System packages. Neovim, the LSP servers, the formatters, and the
+
+[bootstrap]
 dotfile_groups = ["home", "linux"]
+
+# System packages. Neovim, the LSP servers, the formatters, and the CLI tools
+# in [tools] are not listed here; mise installs those.
+[bootstrap.packages]
 "aur:appimagelauncher" = "latest"
 "aur:bemoji" = "latest"
 "aur:bluetuith" = "latest"
