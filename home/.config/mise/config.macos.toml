@@ -5,19 +5,16 @@ dotfile_groups = ["home", "macos"]
 
 [bootstrap.brew.taps]
 "anomalyco/tap" = "https://github.com/anomalyco/homebrew-tap.git"
-"docker/tap" = "https://github.com/docker/homebrew-tap.git"
 "galaxy-io/tap" = "https://github.com/galaxy-io/homebrew-tap.git"
 "modem-dev/tap" = "https://github.com/modem-dev/homebrew-tap.git"
 "nikitabobko/tap" = "https://github.com/nikitabobko/homebrew-tap.git"
 "peterldowns/tap" = "https://github.com/peterldowns/homebrew-tap.git"
-"y3owk1n/tap" = "https://github.com/y3owk1n/homebrew-tap.git"
 
 [bootstrap.packages]
 "brew-cask:anomalyco/tap/hex" = "latest"
 "brew-cask:betterdisplay" = "latest"
 "brew-cask:claude-code" = "latest"
 "brew-cask:datagrip" = "latest"
-"brew-cask:docker/tap/sbx" = "latest"
 "brew-cask:firefox" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:google-chrome" = "latest"
@@ -33,7 +30,6 @@ dotfile_groups = ["home", "macos"]
 "brew-cask:terminal-browser" = "latest"
 "brew-cask:vicinae" = "latest"
 "brew-cask:vorssaint" = "latest"
-"brew-cask:y3owk1n/tap/neru" = "latest"
 "brew-cask:zed" = "latest"
 "brew:abseil" = "latest"
 "brew:act" = "latest"
