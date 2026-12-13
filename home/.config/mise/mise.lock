@@ -137,6 +137,12 @@ aube = { path = "locks/npm-tailwindcss-language-server/0.16.0", digest = "sha256
 backend = "npm:@tailwindcss/language-server"
 specifiers = ["latest"]
 
+[[tools."npm:@typescript/native-preview"]]
+version = "7.0.0-dev.20260707.2"
+aube = { path = "locks/npm-typescript-native-preview/7.0.0-dev.20260707.2", digest = "sha256:a45a98c540ad73f14a677ee62351ea6f8e1d714903f7dfe7f0d2f3bddc6133fb" }
+backend = "npm:@typescript/native-preview"
+specifiers = ["7.0.0-dev.20260707.2"]
+
 [[tools."npm:bash-language-server"]]
 version = "5.8.1"
 aube = { path = "locks/npm-bash-language-server/5.8.1", digest = "sha256:79e310623d38b31bd49f48f8b45e9d05a898c64032320bb82499af441dc2b944" }
