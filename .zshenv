@@ -22,9 +22,9 @@ export XDG_DATA_HOME="$HOME/.local/share"
 
 export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
 
-# User-scoped tools must be visible to non-interactive shells too, so that
-# `ssh host 'tool'` and scripts find the same binaries as an interactive shell.
-for dir in "$HOME/.opencode/bin" "$HOME/.local/bin"; do
+# Mise owns the shared toolchain. The shims come first so that a login shell,
+# a script and an editor all resolve the same nvim, LSP servers and formatters.
+for dir in "$HOME/.local/share/mise/shims" "$HOME/.opencode/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
         *":$dir:"*) ;;
         *) export PATH="$dir:$PATH" ;;

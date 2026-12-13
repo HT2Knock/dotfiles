@@ -1,0 +1,4 @@
+# Read by mise before it loads config files, so this value cannot live in
+# config.toml. It enables config.linux.toml, config.macos.toml and the
+# config.<os>-<arch>.toml files on the matching platform.
+auto_env = true
