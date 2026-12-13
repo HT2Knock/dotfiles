@@ -40,3 +40,7 @@ home/.config/opencode/ntfy.json
 
 # Local codebase-memory index artifacts
 .codebase-memory/
+
+# Host-only mise values and plans
+home/.config/mise/config.local.toml
+home/.config/mise/plans/

@@ -39,6 +39,7 @@ stylua = "latest"
 prettier = "latest"
 shfmt = "latest"
 shellcheck = "latest"
+gitleaks = "latest"
 
 # Deploy one file at a time from each group, and only files in the git index.
 # This replaces GNU Stow and keeps runtime state, such as a node_modules tree,
@@ -151,3 +152,72 @@ source = "path:src/agent-skills/skills/wip-handoff"
 
 [skills.writing-for-agents]
 source = "path:src/agent-skills/skills/writing-for-agents"
+
+# One command tells the agent and the user what this machine has drifted on.
+[tasks.doctor]
+description = "Check the toolchain, dotfiles, skills, and secrets on this machine"
+run = '''
+#!/usr/bin/env bash
+set -uo pipefail
+fail=0
+
+report() {
+  printf '%-24s %s\n' "$1" "$2"
+}
+
+check() {
+  local name="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    report "$name" "ok"
+  else
+    report "$name" "FAIL"
+    fail=1
+  fi
+}
+
+report system "$(uname -s) $(uname -m)"
+report mise "$(mise --version | awk '{print $1}')"
+
+if drift="$(mise bootstrap status 2>/dev/null | grep -E ' (missing|differs|pending)$' | awk '{print $2}' | tr '\n' ' ')"; then
+  if [[ -n "$drift" ]]; then
+    report bootstrap "pending: $drift"
+    fail=1
+  else
+    report bootstrap "ok"
+  fi
+else
+  report bootstrap "ok"
+fi
+
+if out="$(mise dot diff 2>&1)"; then
+  if [[ "$out" == *"all files are applied"* ]]; then
+    report dotfiles "ok"
+  else
+    report dotfiles "drift"
+    fail=1
+  fi
+else
+  report dotfiles "FAIL"
+  fail=1
+fi
+
+check neovim nvim --version
+check neovim-load nvim --headless -c qa
+check stylua stylua --check "$HOME/dotfiles/home/.config/nvim"
+check shellcheck shellcheck -S error "$HOME/dotfiles"/scripts/*.sh
+check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
+
+history_findings="$(gitleaks git --no-banner --redact --report-format json --report-path /dev/stdout "$HOME/dotfiles" 2>/dev/null | grep -c RuleID || true)"
+report history-secrets "git history: $history_findings finding(s)"
+
+linked="$(mise skills ls 2>/dev/null | wc -l)"
+if [[ "$linked" -gt 0 ]]; then
+  report skills "$linked linked"
+else
+  report skills "FAIL"
+  fail=1
+fi
+
+exit "$fail"
+'''
