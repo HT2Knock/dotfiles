@@ -1,7 +1,6 @@
 {
   "$schema": "./opencode.schema.json",
   "model": "opencode-go/deepseek-v4.1-flash",
-  "plugins": ["/home/t2knock/workspace/github.com/ht2knockA/opencode-ntfy"],
   "websearch": {
     "provider": "exa",
   },
@@ -29,15 +28,11 @@
   },
   "mcp": {
     "servers": {
-      "browse": {
-        "type": "local",
-        "command": ["/home/t2knock/.local/bin/browse", "mcp"],
-      },
-      "context7": {
+      "library_docs": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
       },
-      "grep": {
+      "github_code_search": {
         "type": "remote",
         "url": "https://mcp.grep.app",
       },

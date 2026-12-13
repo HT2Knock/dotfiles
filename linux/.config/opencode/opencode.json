@@ -1,0 +1,12 @@
+{
+  "$schema": "./opencode.schema.json",
+  "plugins": ["/home/t2knock/workspace/github.com/ht2knockA/opencode-ntfy"],
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": ["/home/t2knock/.local/bin/browse", "mcp"]
+      }
+    }
+  }
+}

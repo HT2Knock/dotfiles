@@ -48,7 +48,7 @@ gitleaks git --staged --no-banner --redact -l error -c "$(git rev-parse --show-t
 const DESCRIPTION = `Durable handoff note for one task, kept in git outside the project.
 
 read: the user says continue, resume, or pick up a task. The branch key is used when task is omitted. After reading, check git status and git log, because the code can be newer than the note.
-write: the user asks for a handoff, the context is filling, or work stops mid-task. body is Markdown with these ## headings: ${HEADINGS.join(", ")}. State is the current state only; git keeps the earlier versions. Under "User's words", quote the user verbatim. A write reopens a closed note. task is required when the branch has no ABC-123 key.
+write: make the first note with body, or change an existing note with sections, append, or edits. Send only what changed and omit every other section: sections replace named sections, append adds text at a section end, edits replace exact old text with new. The tool applies sections, then append, then edits. body is Markdown with these ## headings: ${HEADINGS.join(", ")}; use it for a new note or a full rewrite. State is the current state only; git keeps the earlier versions. Under "User's words", quote the user verbatim and append the new quote. A write reopens a closed note. task is required when the branch has no ABC-123 key.
 list: the user asks which tasks have notes. project "*" lists every project.
 close: the user says the task is finished or its PR merged.
 note: an answer was in an old tool output and opencode.session.search missed it. The note records the miss.
@@ -65,7 +65,31 @@ const INPUT = {
     action: { type: "string", enum: ACTIONS },
     task: { type: "string", description: 'Task key such as ADAM-1283, or a short slug. Default: the first ABC-123 in the branch name. Required when the branch has none.' },
     title: { type: "string", description: "write: one-line title. Default: the title already in the note." },
-    body: { type: "string", description: "write: Markdown body with the required ## headings." },
+    body: { type: "string", description: "write: full Markdown body with every required ## heading. Use it for a new note or a full rewrite, not for an update." },
+    sections: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description: 'write: replace named sections, for example {"State": "new text"}. The heading and the other sections stay as they are.',
+    },
+    append: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description: 'write: add text at the end of named sections, for example {"User\'s words": "\\"new quote\\""}. Use it for a quote, a decision, or a constraint.',
+    },
+    edits: {
+      type: "array",
+      description: "write: exact text replacements in the body, in order. Use for a sentence or a line, not a whole section.",
+      items: {
+        type: "object",
+        properties: {
+          old: { type: "string", description: "Exact text to find. It must occur once unless all is true." },
+          new: { type: "string", description: "Replacement text. It may be empty." },
+          all: { type: "boolean", description: "Replace every occurrence of old. Default: false." },
+        },
+        required: ["old", "new"],
+        additionalProperties: false,
+      },
+    },
     text: { type: "string", description: "note: what was searched, and where the answer was." },
     project: { type: "string", description: 'list: a folder name in the store, or "*" for every project. Default: this project.' },
   },
@@ -200,8 +224,133 @@ function render(meta, body) {
 }
 
 function missingHeadings(body) {
-  const headings = [...body.matchAll(/^#{2,3}\s+(.+?)\s*$/gm)].map((m) => m[1].toLowerCase().replace(/[’‘]/g, "'"))
+  const headings = splitSections(body)
+    .filter((section) => section.name)
+    .map((section) => normalizeHeading(section.name))
   return HEADINGS.filter((name) => !headings.some((heading) => heading.startsWith(name.toLowerCase())))
+}
+
+function normalizeHeading(name) {
+  return name.trim().toLowerCase().replace(/[’‘]/g, "'")
+}
+
+function splitSections(body) {
+  const sections = []
+  let offset = 0
+  let fenced = false
+  let current = { name: undefined, start: 0, contentStart: 0 }
+  for (const line of body.split("\n")) {
+    const lineStart = offset
+    offset += line.length + 1
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced
+    const heading = fenced ? undefined : line.match(/^##\s+(.+?)\s*$/)
+    if (heading) {
+      current.end = lineStart
+      current.text = body.slice(current.contentStart, current.end)
+      sections.push(current)
+      current = { name: heading[1], start: lineStart, contentStart: Math.min(offset, body.length) }
+    }
+  }
+  current.end = body.length
+  current.text = body.slice(current.contentStart, current.end)
+  sections.push(current)
+  return sections
+}
+
+function matchSection(sections, name) {
+  const wanted = normalizeHeading(name)
+  if (!wanted) throw new Refusal("A section name is empty. Use a heading name such as State.")
+  const named = sections.filter((section) => section.name)
+  const exact = named.filter((section) => normalizeHeading(section.name) === wanted)
+  if (exact.length === 1) return exact
+  return named.filter((section) => normalizeHeading(section.name).startsWith(wanted))
+}
+
+function locateSection(sections, name) {
+  const matches = matchSection(sections, name)
+  if (matches.length === 0) {
+    const names = sections.filter((section) => section.name).map((section) => section.name)
+    throw new Refusal(`No section "${name}". Existing sections: ${names.join(", ")}. Use one of those names.`)
+  }
+  if (matches.length > 1) throw new Refusal(`Section "${name}" matches more than one heading: ${matches.map((section) => section.name).join(", ")}. Use the full name.`)
+  return matches[0]
+}
+
+function rejectHeading(text, where) {
+  if (splitSections(text).some((section) => section.name)) {
+    throw new Refusal(`${where} must not contain a "## " line, because the tool owns the section headings. Use "###" inside a section.`)
+  }
+}
+
+function spliceSection(body, section, text, append) {
+  const inner = section.text.trim()
+  const add = text.trim()
+  const lead = section.text.match(/^\n*/)[0]
+  const trail = section.text.match(/\n*$/)[0] || (section.end < body.length ? "\n" : "")
+  const combined = append ? (inner && add ? `${inner}\n\n${add}` : inner || add) : add
+  if (!combined) return `${body.slice(0, section.contentStart)}\n${body.slice(section.end)}`
+  return body.slice(0, section.contentStart) + lead + combined + trail + body.slice(section.end)
+}
+
+function applySectionReplacements(body, changes) {
+  let text = body
+  for (const [name, replacement] of Object.entries(sectionObject(changes, "sections"))) {
+    if (typeof replacement !== "string") throw new Refusal(`sections["${name}"] must be a string.`)
+    rejectHeading(replacement, `sections["${name}"]`)
+    text = spliceSection(text, locateSection(splitSections(text), name), replacement, false)
+  }
+  return text
+}
+
+function applyAppends(body, additions) {
+  let text = body
+  for (const [name, addition] of Object.entries(sectionObject(additions, "append"))) {
+    if (typeof addition !== "string") throw new Refusal(`append["${name}"] must be a string.`)
+    rejectHeading(addition, `append["${name}"]`)
+    text = spliceSection(text, locateSection(splitSections(text), name), addition, true)
+  }
+  return text
+}
+
+function sectionObject(value, field) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Refusal(`${field} must be an object that maps section names to text.`)
+  }
+  return value
+}
+
+function applyEdits(body, edits) {
+  if (!Array.isArray(edits)) throw new Refusal("edits must be a list of {old, new} objects.")
+  let text = body
+  for (const [index, edit] of edits.entries()) {
+    const found = edit?.old
+    const replacement = edit?.new
+    if (typeof found !== "string" || !found) throw new Refusal(`edits[${index}].old is empty. Read the note again and copy the exact text.`)
+    if (typeof replacement !== "string") throw new Refusal(`edits[${index}].new must be a string.`)
+    if (found === replacement) throw new Refusal(`edits[${index}].old and new are identical.`)
+    const count = text.split(found).length - 1
+    if (count === 0) {
+      if (replacement && text.includes(replacement)) {
+        throw new Refusal(`edits[${index}].old is absent and new is already in the note, so the edit may already be applied. Read the note again.`)
+      }
+      throw new Refusal(`edits[${index}].old is not in the note. Read the note again and copy the exact text.`)
+    }
+    if (count > 1 && edit.all !== true) throw new Refusal(`edits[${index}].old occurs ${count} times. Add context to old, or set all: true.`)
+    text = edit.all === true ? text.split(found).join(replacement) : text.replace(found, () => replacement)
+  }
+  return text
+}
+
+function sectionText(body) {
+  const map = new Map()
+  for (const section of splitSections(body)) map.set(section.name ?? "(intro)", section.text.trim())
+  return map
+}
+
+function changedSectionNames(before, after) {
+  const previous = sectionText(before)
+  const next = sectionText(after)
+  return [...next.keys()].filter((name) => previous.get(name) !== next.get(name))
 }
 
 async function scanSecrets(content) {
@@ -307,21 +456,39 @@ function age(iso) {
 const line = (note) => `${note.status.padEnd(4)}  ${note.project}/${note.task}  ${age(note.updated)}  ${note.title}  ${note.file}`
 
 async function writeNote(input, sessionID, directory) {
-  const body = input.body?.trim()
-  if (!body) throw new Refusal("write needs body. Call again with a Markdown body.")
-  const missing = missingHeadings(body)
-  if (missing.length) throw new Refusal(`Body needs these ## headings: ${missing.join(", ")}. Add them and call write again.`)
+  const fullBody = input.body?.trim()
+  const patch = input.sections !== undefined || input.append !== undefined || input.edits !== undefined
+  if (fullBody && patch) {
+    throw new Refusal("write takes body for a full note, or sections, append, or edits for an update, not both. Call again with one form.")
+  }
   const project = await projectOf(directory)
   const task = await resolveTask(input, directory, true)
   const file = path.join(STORE, project.name, `${task}.md`)
-  const previous = existsSync(file) ? parse(await Bun.file(file).text()).meta : {}
-  const title = input.title?.trim() || previous.title
+  const exists = existsSync(file)
+  const previousNote = exists ? parse(await Bun.file(file).text()) : { meta: {}, body: "" }
+  if (!exists && !fullBody) throw new Refusal("write needs body for a new note. Call again with a Markdown body that has the required ## headings.")
+  if (!fullBody && !patch) throw new Refusal("write needs body for a new note, or sections, append, or edits for an update.")
+
+  let body = fullBody ?? previousNote.body
+  if (!fullBody) {
+    if (input.sections !== undefined) body = applySectionReplacements(body, input.sections)
+    if (input.append !== undefined) body = applyAppends(body, input.append)
+    if (input.edits !== undefined) body = applyEdits(body, input.edits)
+  }
+  body = body.trim()
+  const missing = missingHeadings(body)
+  if (missing.length) throw new Refusal(`Body needs these ## headings: ${missing.join(", ")}. Add them and call write again.`)
+
+  const title = input.title?.trim() || previousNote.meta.title
   if (!title) throw new Refusal("write needs title for a new note. Call again with a one-line title.")
+  if (exists && previousNote.body.trim() === body && previousNote.meta.title === title && (previousNote.meta.status ?? "open") === "open") {
+    return `No change: ${file} already has that text.`
+  }
   const facts = await gitFacts(directory)
-  const sessions = Array.isArray(previous.source_sessions) ? previous.source_sessions : []
+  const sessions = Array.isArray(previousNote.meta.source_sessions) ? previousNote.meta.source_sessions : []
   const content = render(
     {
-      ...previous,
+      ...previousNote.meta,
       title,
       task,
       project: project.name,
@@ -329,7 +496,7 @@ async function writeNote(input, sessionID, directory) {
       branch: facts.branch,
       sha: facts.sha,
       status: "open",
-      created: previous.created ?? new Date().toISOString(),
+      created: previousNote.meta.created ?? new Date().toISOString(),
       updated: new Date().toISOString(),
       source_sessions: [...sessions.filter((id) => id !== sessionID), sessionID].slice(-MAX_SESSIONS),
     },
@@ -338,9 +505,13 @@ async function writeNote(input, sessionID, directory) {
   await scanSecrets(content)
   await mkdir(path.dirname(file), { recursive: true })
   await writeFile(file, content)
-  await commit([path.relative(STORE, file)], `${project.name}/${task}: write\n\nsession: ${sessionID}`)
+  const verb = exists ? "update" : "write"
+  await commit([path.relative(STORE, file)], `${project.name}/${task}: ${verb}\n\nsession: ${sessionID}`)
   notesBySession.delete(sessionID)
-  return `Wrote ${file}. Committed; the push runs in the background. Tell the user the path and the next steps.`
+  const sha = (await head()).slice(0, 7)
+  if (!exists) return `Wrote ${file} (${body.length} chars). Commit ${sha}. Push runs in the background. Tell the user the path and the next steps.`
+  const changed = changedSectionNames(previousNote.body, body)
+  return `Updated ${file}: ${changed.join(", ") || "metadata only"} (${previousNote.body.trim().length} -> ${body.length} chars). Commit ${sha}. Push runs in the background.`
 }
 
 async function readNote(input, directory) {

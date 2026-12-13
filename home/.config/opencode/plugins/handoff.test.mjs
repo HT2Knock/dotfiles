@@ -88,7 +88,7 @@ test("refuses a GitHub token", async () => {
 })
 
 test("accepts a password placeholder in a URL", async () => {
-  expect(await main.call({ action: "write", title: "x", body: body("postgres://adam:<password>@db/pim") })).toContain("Wrote")
+  expect(await main.call({ action: "write", title: "x", body: body("postgres://adam:<password>@db/pim") })).toMatch(/^(Wrote|Updated) /)
 })
 
 test("accepts a curly apostrophe in a heading", async () => {
@@ -125,6 +125,98 @@ test("a write reopens a closed note", async () => {
   await main.call({ action: "close", task: "stray-check" })
   await main.call({ action: "write", task: "stray-check", title: "s", body: body() })
   expect(storeGit("show", "HEAD:pim/stray-check.md")).toContain('status: "open"')
+})
+
+const noteText = (task) => storeGit("show", `HEAD:pim/${task}.md`)
+const commitCount = () => Number(storeGit("rev-list", "--count", "HEAD").trim())
+
+test("updates one section and keeps the other sections", async () => {
+  await main.call({ action: "write", task: "patch-test", title: "Patch test", body: body() })
+  const out = await main.call({ action: "write", task: "patch-test", sections: { State: "PR #1393 merged." } }, "ses_patch")
+  const text = noteText("patch-test")
+  expect(out).toContain("Updated")
+  expect(out).toContain("State")
+  expect(text).toContain("## State\nPR #1393 merged.")
+  expect(text).toContain("## Goal\nFix deadlocks.")
+  expect(text).toContain('"hold the merge"')
+  expect(text).toContain("ses_patch")
+  expect(storeGit("log", "-1", "--format=%s")).toContain(": update")
+})
+
+test("appends a quote without resending the section", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", append: { "User's words": '"ship it"' } })
+  expect(out).toContain("User's words")
+  expect(noteText("patch-test")).toContain('"hold the merge"\n\n"ship it"')
+})
+
+test("edits exact text", async () => {
+  await main.call({ action: "write", task: "patch-test", edits: [{ old: "Fix deadlocks.", new: "Fix lock order." }] })
+  expect(noteText("patch-test")).toContain("Fix lock order.")
+  expect(noteText("patch-test")).not.toContain("Fix deadlocks.")
+})
+
+test("refuses an ambiguous edit", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", edits: [{ old: "## ", new: "### " }] })
+  expect(out).toContain("occurs")
+})
+
+test("reports an edit that is already applied", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", edits: [{ old: "Fix deadlocks.", new: "Fix lock order." }] })
+  expect(out).toContain("may already be applied")
+})
+
+test("refuses an unknown section and lists the headings", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", sections: { NoSuch: "x" } })
+  expect(out).toContain('No section "NoSuch"')
+  expect(out).toContain("Goal, State, Decisions")
+})
+
+test("refuses a body and a patch together", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", title: "x", body: body(), sections: { State: "x" } })
+  expect(out).toContain("not both")
+})
+
+test("refuses a patch for a missing note", async () => {
+  const out = await main.call({ action: "write", task: "never-written", sections: { State: "x" } })
+  expect(out).toContain("needs body for a new note")
+})
+
+test("refuses a heading inside a patch", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", sections: { State: "## Not allowed" } })
+  expect(out).toContain('must not contain a "## " line')
+})
+
+test("does not commit a no-op patch", async () => {
+  const before = commitCount()
+  const out = await main.call({ action: "write", task: "patch-test", sections: { State: "PR #1393 merged." } })
+  expect(out).toContain("No change")
+  expect(commitCount()).toBe(before)
+})
+
+test("clears a section and keeps its heading", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", sections: { "Read first": "" } })
+  const text = noteText("patch-test")
+  expect(out).toContain("Read first")
+  expect(text).toContain("## Read first\n\n## User's words")
+})
+
+test("keeps a fenced heading as section text", async () => {
+  const fenced = body().replace("PR #1393 open.", "```\n## not a heading\n```")
+  await main.call({ action: "write", task: "fence-test", title: "Fence", body: fenced })
+  await main.call({ action: "write", task: "fence-test", sections: { Goal: "Done." } })
+  const text = noteText("fence-test")
+  expect(text).toContain("```\n## not a heading\n```")
+  expect(text).toContain("## Goal\nDone.")
+  const fencedState = "new text\n\n```\n## not a heading\n```"
+  await main.call({ action: "write", task: "fence-test", sections: { State: fencedState } })
+  expect(noteText("fence-test")).toContain(`## State\n${fencedState}`)
+  const out = await main.call({ action: "write", task: "fence-test", sections: { "not a heading": "x" } })
+  expect(out).toContain('No section "not a heading"')
+})
+
+test("matches a section name with a curly apostrophe", async () => {
+  const out = await main.call({ action: "write", task: "patch-test", append: { "User\u2019s words": '"one more"' } })
+  expect(out).toContain("User's words")
 })
 
 test("tracks the gitleaks config", async () => {
