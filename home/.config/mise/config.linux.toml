@@ -192,7 +192,6 @@ dotfile_groups = ["home", "linux"]
 "pacman:ntp" = "latest"
 "pacman:nwg-look" = "latest"
 "pacman:openbox" = "latest"
-"pacman:opencode" = "latest"
 "pacman:openssh" = "latest"
 "pacman:os-prober" = "latest"
 "pacman:pacman-contrib" = "latest"
