@@ -5,8 +5,7 @@ lives. The Mac column is the remaining work; knockon is done.
 
 ## Sources
 
-- knockon: `~/dotfiles` on branch `mise-refactor`, merged to `main` when the
-  migration is accepted.
+- knockon: `~/dotfiles` on `main`.
 - Mac: `~/dotfiles`, branch `main`, with the Neovim work on `mac-dotfile` until
   the branch is merged and archived.
 - Skills: `~/src/agent-skills` on knockon, `~/.agents` on the Mac. The Mac is
@@ -31,14 +30,30 @@ lives. The Mac column is the remaining work; knockon is done.
 
 ## knockon, done
 
-- Groups: `home` (93 files at the split, now more) and `linux` (76 files).
-  `[bootstrap] dotfile_groups = ["home", "linux"]` in `config.linux.toml`.
+- Groups: `home` (109 files) and `linux` (76 files). `[bootstrap]
+  dotfile_groups = ["home", "linux"]` in `config.linux.toml`.
 - Neovim 0.13.0 from mise, `vim.pack` with 28 locked plugins, native `lsp/`
   with 14 servers, fzf-lua for every picker.
-- Packages: 295 entries in `[bootstrap.packages]`, all installed. The three
-  tools that `[tools]` owns (`neovim`, `lazygit`, `go`) are not declared.
-- Skills: 26 personal skills linked into `~/.agents/skills` and
-  `~/.config/opencode/skills` from `~/src/agent-skills`.
+- Packages: 295 entries in `[bootstrap.packages]`, all installed. The tools that
+  `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
+  `atlassian-cli`, `gcx`) are not declared there.
+- Skills: 32 declared in `[skills]` and linked into `~/.agents/skills` and
+  `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
+  (`atlassian-cli`, `gcx`) left the shared repository for the work workspace.
+- Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
+  `home/.config/fnox/config.toml`, encrypted to an age identity at
+  `~/.config/age/keys.txt` with mode `0600`. `opencode.service` starts through
+  `fnox exec`, and the interactive shell loads the values from `.zshrc`.
+- System state that the sections cannot declare: `[tasks.bootstrap]` creates the
+  snapper root configuration when it is absent, tunes it, and adds `.snapshots`
+  to the plocate prune list. The snapshot and scrub timers are declared in
+  `[bootstrap.services]`, and the zram drop-in in `[bootstrap.files]`.
+  `scripts/setup-system.sh` is deleted.
+- `packages/user-tools.txt` holds only the two programs with an interactive
+  installer: `opencode` and `browse`. `scripts/install-user-tools.sh` keeps the
+  `official:` handler and nothing else.
+- `~/.config/opencode/cli.json` deploys with `mode = "copy"`, because OpenCode
+  replaces the file when it saves a setting. `mise dot add` sends an edit back.
 - `mise run doctor` passes.
 
 ## knockon, open
@@ -46,16 +61,15 @@ lives. The Mac column is the remaining work; knockon is done.
 - `git history: 6 finding(s)` in `scripts/spam.sh`, from two commits. The file
   is gone from `HEAD`. A rewrite needs the user's decision, and the tokens need
   a rotation.
-- `scripts/setup-system.sh`, `scripts/setup-backup.sh`,
-  `scripts/format-backup-disk.sh`, and `arch_post_install.sh` still run pacman
-  by hand. Move them to `[bootstrap.files]`, `[bootstrap.linux.systemd.units]`,
-  and `[bootstrap.services]`.
-- `packages/user-tools.txt` and `scripts/install-user-tools.sh` still install
-  from webi and GitHub releases. Each entry needs a `[tools]` or a
-  `[bootstrap.packages]` home.
-- Two skills live only in `~/.config/opencode/skills` and not in the personal
-  repository: `browser` and `verify-on-mac`.
-- `fnox` is not installed and no secret has moved yet.
+- `scripts/format-backup-disk.sh` and `scripts/setup-backup.sh` stay as scripts.
+  They act on a disk that is plugged in later, and the format step confirms a
+  wipe, so no config can declare them. Both now take restic from
+  `[bootstrap.packages]` instead of installing it.
+- `opencode` exists twice: `pacman:opencode` from `[bootstrap.packages]` and the
+  official installer at `~/.opencode/bin`. The service and the shell run the
+  newer official build. Keep one of them.
+- `~/src/agent-skills/README.md` still says the clone must land at `~/.agents`,
+  while knockon clones to `~/src/agent-skills`.
 
 ## Mac, open
 
