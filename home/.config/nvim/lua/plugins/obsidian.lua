@@ -1,14 +1,12 @@
+-- Obsidian notes. Lazy: a command opens it the first time. See config/keymaps.lua
+-- for the keys, which load the plugin before they run its command.
 return {
-  {
-    'MeanderingProgrammer/render-markdown.nvim',
-    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.icons' },
-    opts = {},
-  },
-  {
-    'obsidian-nvim/obsidian.nvim',
-    version = '*',
-    lazy = true,
-    opts = {
+  src = 'https://github.com/obsidian-nvim/obsidian.nvim',
+  -- No trigger: config/keymaps.lua calls `pack.load 'obsidian'` before a note
+  -- command runs, so the plugin arrives on first use.
+  lazy = {},
+  setup = function()
+    require('obsidian').setup {
       workspaces = {
         {
           name = 'personal',
@@ -22,7 +20,7 @@ return {
         workdays_only = false,
       },
       picker = {
-        name = 'snacks.pick',
+        name = 'fzf-lua',
       },
       templates = {
         folder = 'templates',
@@ -69,16 +67,6 @@ return {
         return name
       end,
       footer = { enabled = false },
-    },
-    cmd = { 'Obsidian' },
-    keys = {
-      { '<leader>nd', '<cmd>Obsidian today<cr>', desc = 'Today Note' },
-      { '<leader>ny', '<cmd>Obsidian yesterday<cr>', desc = 'Yesteday Note' },
-      { '<leader>nt', '<cmd>Obsidian tomorrow<cr>', desc = 'Tomorrow Note' },
-      { '<leader>nf', '<cmd>Obsidian search<cr>', desc = 'Find in notes' },
-      { '<leader>np', '<cmd>Obsidian paste_img<cr>', desc = 'Paste image from clipboard' },
-      { '<leader>nn', '<cmd>Obsidian new<cr>', desc = 'Create a new note' },
-      { '<leader>nh', '<cmd>Obsidian new_from_template<cr>', desc = 'Insert template' },
-    },
-  },
+    }
+  end,
 }

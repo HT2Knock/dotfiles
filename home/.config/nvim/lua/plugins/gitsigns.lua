@@ -1,123 +1,72 @@
 return {
-  'lewis6991/gitsigns.nvim',
-  event = 'BufRead',
-  opts = {
-    current_line_blame = true,
-    signs = {
-      delete = { text = '✖' },
-      topdelete = { text = '▔' },
-    },
-  },
-  keys = {
-    -- Navigation
-    {
-      ']c',
-      function()
-        if vim.wo.diff then
-          return ']c'
-        end
-        vim.schedule(function()
-          require('gitsigns').nav_hunk 'next'
-        end)
-        return '<Ignore>'
-      end,
-      desc = 'Jump to next git [c]hange',
-      expr = true,
-    },
-    {
-      '[c',
-      function()
-        if vim.wo.diff then
-          return '[c'
-        end
-        vim.schedule(function()
-          require('gitsigns').nav_hunk 'prev'
-        end)
-        return '<Ignore>'
-      end,
-      desc = 'Jump to previous git [c]hange',
-      expr = true,
-    },
+  src = 'https://github.com/lewis6991/gitsigns.nvim',
+  setup = function()
+    local gitsigns = require 'gitsigns'
 
-    -- Actions - Normal mode
-    {
-      '<leader>hp',
-      '<cmd>Gitsigns preview_hunk<cr>',
-      desc = 'git [p]review hunk',
-    },
-    {
-      '<leader>hs',
-      '<cmd>Gitsigns stage_hunk<cr>',
-      desc = 'git [s]tage hunk',
-    },
-    {
-      '<leader>hr',
-      '<cmd>Gitsigns reset_hunk<cr>',
-      desc = 'git [r]eset hunk',
-    },
-    {
-      '<leader>hS',
-      '<cmd>Gitsigns stage_buffer<cr>',
-      desc = 'git [S]tage buffer',
-    },
-    {
-      '<leader>hu',
-      '<cmd>Gitsigns undo_stage_hunk<cr>',
-      desc = 'git [u]ndo stage hunk',
-    },
-    {
-      '<leader>hR',
-      '<cmd>Gitsigns reset_buffer<cr>',
-      desc = 'git [R]eset buffer',
-    },
-    {
-      '<leader>hb',
-      '<cmd>Gitsigns blame<cr>',
-      desc = 'git [b]lame buffer',
-    },
-    {
-      '<leader>hd',
-      '<cmd>Gitsigns diffthis<cr>',
-      desc = 'git [d]iff against index',
-    },
-    {
-      '<leader>hD',
-      function()
-        require('gitsigns').diffthis '@'
-      end,
-      desc = 'git [D]iff against last commit',
-    },
-    {
-      '<leader>hQ',
-      function()
-        require('gitsigns').setqflist 'all'
-      end,
-      desc = 'git [Q]uick fix all hunk',
-    },
-    {
-      '<leader>hq',
-      function()
-        require('gitsigns').setqflist()
-      end,
-      desc = 'git [Q]uick fix all hunk',
-    },
+    gitsigns.setup {
+      current_line_blame = true,
+      signs = {
+        delete = { text = '✖' },
+        topdelete = { text = '▔' },
+      },
+    }
 
-    -- Visual mode actions
-    {
-      '<leader>hs',
-      function()
-        require('gitsigns').stage_hunk { vim.fn.line '.', vim.fn.line 'v' }
-      end,
-      mode = 'v',
-      desc = 'git [s]tage hunk',
-    },
-    {
-      '<leader>hr',
-      function()
-        require('gitsigns').reset_hunk { vim.fn.line '.', vim.fn.line 'v' }
-      end,
-      mode = 'v',
-      desc = 'git [r]eset hunk',
-    },
-  },
+    ---@param direction 'next' | 'prev'
+    local function nav_hunk(direction)
+      if vim.wo.diff then
+        return
+      end
+      vim.schedule(function()
+        gitsigns.nav_hunk(direction)
+      end)
+    end
+
+    vim.keymap.set('n', ']c', function()
+      nav_hunk 'next'
+    end, { desc = 'Jump to next git change' })
+    vim.keymap.set('n', '[c', function()
+      nav_hunk 'prev'
+    end, { desc = 'Jump to previous git change' })
+
+    local maps = {
+      { '<leader>hp', gitsigns.preview_hunk, 'Preview hunk' },
+      { '<leader>hs', gitsigns.stage_hunk, 'Stage hunk' },
+      { '<leader>hr', gitsigns.reset_hunk, 'Reset hunk' },
+      { '<leader>hS', gitsigns.stage_buffer, 'Stage buffer' },
+      { '<leader>hu', gitsigns.undo_stage_hunk, 'Undo stage hunk' },
+      { '<leader>hR', gitsigns.reset_buffer, 'Reset buffer' },
+      { '<leader>hb', gitsigns.blame_line, 'Blame line' },
+      { '<leader>hd', gitsigns.diffthis, 'Diff against index' },
+      {
+        '<leader>hQ',
+        function()
+          gitsigns.setqflist 'all'
+        end,
+        'Quickfix all hunks',
+      },
+      {
+        '<leader>hq',
+        function()
+          gitsigns.setqflist()
+        end,
+        'Quickfix buffer hunks',
+      },
+    }
+
+    for _, map in ipairs(maps) do
+      vim.keymap.set('n', map[1], map[2], { desc = 'git ' .. map[3] })
+    end
+
+    vim.keymap.set('n', '<leader>hD', function()
+      gitsigns.diffthis '@'
+    end, { desc = 'git diff against last commit' })
+
+    vim.keymap.set('v', '<leader>hs', function()
+      gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' }
+    end, { desc = 'git stage hunk' })
+
+    vim.keymap.set('v', '<leader>hr', function()
+      gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' }
+    end, { desc = 'git reset hunk' })
+  end,
 }

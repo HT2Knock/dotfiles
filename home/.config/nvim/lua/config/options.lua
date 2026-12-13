@@ -80,8 +80,5 @@ opt.splitbelow = true
 opt.splitkeep = 'screen'
 opt.winminwidth = 5
 
--- Formatting (lazy-loaded check)
-local has_conform, _ = pcall(require, 'conform')
-if has_conform then
-  opt.formatexpr = "v:lua.require'conform'.formatexpr()"
-end
+-- Formatting (conform is loaded by config.pack, which runs after this file)
+vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"

@@ -1,20 +1,23 @@
+-- mini.icons owns the icon set; mini.surround is installed as its dependency
+-- because both come from the same suite and share the module name.
 return {
-  { 'nvim-mini/mini.icons', version = '*', opts = {} },
-  {
-    'echasnovski/mini.surround',
-    version = '*',
-    opts = {
-      mappings = {
-        add = 'sa', -- Add surrounding in Normal and Visua modes
-        delete = 'sd', -- Delete surrounding
-        find = 'sf', -- Find surrounding (to the right)
-        find_left = 'sF', -- Find surrounding (to the left)
-        highlight = 'sh', -- Highlight surrounding
-        replace = 'sr', -- Replace surrounding
+  src = 'https://github.com/nvim-mini/mini.icons',
+  deps = { 'https://github.com/echasnovski/mini.surround' },
+  setup = function()
+    require('mini.icons').setup {}
 
-        suffix_last = 'l', -- Suffix to search with "prev" method
-        suffix_next = 'n', -- Suffix to search with "next" method
+    require('mini.surround').setup {
+      mappings = {
+        add = 'sa',
+        delete = 'sd',
+        find = 'sf',
+        find_left = 'sF',
+        highlight = 'sh',
+        replace = 'sr',
+
+        suffix_last = 'l',
+        suffix_next = 'n',
       },
-    },
-  },
+    }
+  end,
 }

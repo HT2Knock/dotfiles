@@ -2,22 +2,19 @@ local function augroup(name)
   return vim.api.nvim_create_augroup('ht2knock_' .. name, { clear = true })
 end
 
--- Check if we need to reload the file when it changed externally
-vim.api.nvim_create_autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
-  desc = 'Check if file changed on disk',
-  group = augroup 'checktime',
-  callback = function()
-    if vim.o.buftype ~= 'nofile' then
-      vim.cmd 'checktime'
-    end
-  end,
-})
-
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight on yank',
   group = augroup 'highlight_yank',
   callback = function()
-    vim.hl.on_yank { higroup = 'IncSearch', timeout = 200 }
+    vim.hl.hl_op { higroup = 'IncSearch', timeout = 200 }
+  end,
+})
+
+vim.api.nvim_create_autocmd('TextPutPost', {
+  desc = 'Highlight on put',
+  group = augroup 'highlight_put',
+  callback = function()
+    vim.hl.hl_op { higroup = 'IncSearch', timeout = 200 }
   end,
 })
 
@@ -55,7 +52,7 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
--- Smart Cursorline (only in active window)
+-- Smart cursorline (only in the active window)
 local cursorline_group = augroup 'active_cursorline'
 vim.api.nvim_create_autocmd({ 'WinEnter', 'BufEnter' }, {
   group = cursorline_group,
@@ -111,7 +108,6 @@ vim.api.nvim_create_autocmd('FileType', {
     'notify',
     'qf',
     'startuptime',
-    'grug-far',
   },
   callback = function(event)
     vim.bo[event.buf].buflisted = false

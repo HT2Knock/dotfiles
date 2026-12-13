@@ -1,39 +1,37 @@
+-- Lint on read, save, and insert leave. Markdown is skipped because most of it
+-- is agent output that gets read, not proofread.
 return {
-  'mfussenegger/nvim-lint',
-  event = { 'BufReadPre', 'BufNewFile' },
-  config = function()
+  src = 'https://github.com/mfussenegger/nvim-lint',
+  setup = function()
     local lint = require 'lint'
-    local notes = require 'config.notes'
+
+    lint.linters.rumdl.stream = 'stdout'
 
     lint.linters_by_ft = {
       python = { 'ruff' },
       go = { 'golangcilint' },
-
       sh = { 'shellcheck' },
       bash = { 'shellcheck' },
-
       markdown = { 'rumdl' },
     }
 
-    -- Create autocommand for linting
-    local lint_augroup = vim.api.nvim_create_augroup('lint', { clear = true })
+    local group = vim.api.nvim_create_augroup('lint', { clear = true })
     vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost', 'InsertLeave' }, {
-      group = lint_augroup,
+      group = group,
       callback = function()
         local path = vim.fn.expand '%:p'
-        if not path:find 'leetcode' and vim.bo.modifiable and vim.bo.filetype ~= '' then
-          lint.try_lint()
+        if path:find 'leetcode' or not vim.bo.modifiable or vim.bo.filetype == '' then
+          return
         end
+        if vim.bo.filetype == 'markdown' then
+          return
+        end
+        lint.try_lint()
       end,
     })
+
+    vim.keymap.set('n', '<leader>cl', function()
+      lint.try_lint()
+    end, { desc = 'Lint' })
   end,
-  keys = {
-    {
-      '<leader>cl',
-      function()
-        require('lint').try_lint()
-      end,
-      desc = 'Lint',
-    },
-  },
 }

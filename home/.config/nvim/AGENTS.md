@@ -1,191 +1,105 @@
-# Neovim Configuration - Agent Guidelines
+# Neovim configuration
 
-This is a Neovim configuration repository. It uses:
-- **Lazy.nvim** for plugin management
-- **Native Neovim LSP** (0.11+) with custom configs in `lsp/`
-- **stylua** for Lua formatting
+Neovim 0.13 with the native stack:
 
-## Build/Lint/Test Commands
+- `vim.pack` for plugins, listed in `lua/config/pack.lua` and `lua/plugins/`.
+- `vim.lsp` for language servers, one file per server in `lsp/`.
+- `vim.treesitter` for highlight, fold, indent, and selection.
+- `fzf-lua` for every picker, including `vim.ui.select`.
 
-### Lua Formatting (stylua)
-```bash
-# Format all Lua files
-stylua .
+No lazy.nvim, no Mason, no nvim-lspconfig. The servers and formatters come from
+`mise`, so add one there instead of installing a binary by hand.
 
-# Check formatting without modifying
-stylua --check .
+## Layout
 
-# Format specific file
-stylua lua/config/options.lua
+```text
+init.lua              entry point
+lua/config/options.lua    vim.o settings
+lua/config/pack.lua       plugin registry, eager and lazy load
+lua/config/lsp.lua        enable list, diagnostics, LspAttach
+lua/config/keymaps.lua    global keys
+lua/config/autocommands.lua  autocmds
+lua/config/notes.lua      notes workspace path
+lua/config/prose.lua      harper-ls gate, off by default
+lua/plugins/*.lua         one module per plugin: src, deps, setup, lazy
+lsp/*.lua             one server config per file
+nvim-pack-lock.json   plugin revisions, committed
+snippets/, spell/     snippets and spell additions
 ```
 
-### Python Linting (ruff) - For any Python scripts
-```bash
-ruff check .
-ruff check --fix .
-```
+## Plugin module
 
-### Neovim Health Check
-```bash
-nvim --headless +'checkhealth' +qa
-```
+A file in `lua/plugins/` returns a table. Register a new plugin in the
+`modules` table in `lua/config/pack.lua`.
 
-### LSP Config Validation
-```bash
-# Verify all LSP configs load
-nvim --headless +'lua vim.lsp.enable({"lua_ls", "gopls"})' +qa
-
-# Check Lua syntax
-luac -p lsp/astro.lua
-
-# Test LSP attachment with a file
-nvim --headless \
-  -c 'lua vim.lsp.enable({"lua_ls"})' \
-  -c 'edit /tmp/test.lua' \
-  -c 'sleep 1' \
-  -c 'lua print(vim.inspect(vim.lsp.get_active_clients()))' \
-  -c 'qa'
-```
-
-## Code Style Guidelines
-
-### Lua Formatting (stylua)
-Settings in `.stylua.toml`:
-- Column width: 160
-- Indent: 2 spaces
-- Quote style: AutoPreferSingle
-- Call parentheses: None (optional)
-- Line endings: Unix
-
-### Naming Conventions
-| Type | Convention | Example |
-|------|------------|---------|
-| Modules | `snake_case` | `config.options` |
-| Functions | `snake_case` | `setup_lsp()` |
-| Variables | `snake_case` | `local config = {}` |
-| Constants | `SCREAMING_SNAKE_CASE` | `MAX_RETRIES` |
-| Class-like tables | `PascalCase` | `local M = {}` |
-
-### Imports
 ```lua
--- Neovim modules
-require 'config.options'
-
--- Local imports
-local mod = require 'module'
-local helpers = require 'utils.helpers'
-
--- Prefer local over global
-local vim = vim
-```
-
-### Error Handling
-```lua
--- Use pcall for potentially failing operations
-local ok, result = pcall(vim.fn.readfile, path)
-if not ok then return end
-
--- Use vim.uv for LuaJIT compatible file operations
-if vim.uv.fs_stat(path) then
-  -- file exists
-end
-
--- Handle nil gracefully
-if value and value.field then
-  -- safe to access
-end
-```
-
-### Types
-Use vimscript annotations for clarity:
-```lua
----@type vim.lsp.Config
 return {
-  cmd = { 'lua-language-server' },
-  filetypes = { 'lua' },
-}
-```
-
-## LSP Configuration (lsp/)
-
-This uses **native Neovim LSP 0.11+**, NOT nvim-lspconfig.
-
-### Structure
-Each file in `lsp/` returns a config table:
-```lua
----@type vim.lsp.Config
-return {
-  cmd = { 'server-name', '--stdio' },
-  filetypes = { 'filetype' },
-  root_markers = { 'package.json', '.git' },
-  -- or
-  root_dir = function(bufnr, on_dir)
-    on_dir(vim.fs.root(bufnr, { '.git' }))
+  src = 'https://github.com/owner/plugin',
+  deps = { 'https://github.com/owner/dep' },
+  lazy = { ft = { 'markdown' } },          -- omit for startup load
+  setup = function()
+    require('plugin').setup {}
   end,
-
-  -- Optional
-  settings = {},
-  init_options = {},
-  capabilities = {},
-  workspace_required = true,
-  before_init = function(_, config) end,
-  on_attach = function(client, bufnr) end,
-  on_init = function(client) end,
-  handlers = {},
 }
 ```
 
-### Important Rules
-1. **Do NOT** use `require 'lspconfig.util'` - implement inline
-2. **Do NOT** use `---@type lspconfig.settings.*` annotations (lspconfig not installed)
-3. Keep configs self-contained without external dependencies
-4. Use `vim.fs.root()` for root directory detection
-5. Use `vim.fn.has 'nvim-0.11.3'` for Neovim version checks
+- `vim.pack.add` does not source `plugin/` files inside init.lua, so an eager
+  plugin loads with `load = true` and a lazy plugin loads with `:packadd` from
+  `pack.load`.
+- A lazy plugin with no trigger stays off until code calls
+  `require('config.pack').load '<key>'`. Obsidian works that way.
+- Add a version with `version = vim.version.range '1'` when the plugin has a
+  breaking major release.
 
-## File Organization
+## LSP server
 
-```
-nvim/
-├── init.lua              # Entry point
-├── lua/
-│   ├── config/          # Core configuration
-│   │   ├── options.lua  # vim.o settings
-│   │   ├── keymaps.lua  # Keybindings
-│   │   ├── lazy.lua     # Plugin manager
-│   │   ├── lsp.lua      # LSP enable/servers
-│   │   └── autocmds.lua # Autocommands
-│   ├── plugins/         # Plugin configs
-│   └── adapters/        # LSP adapters
-├── lsp/                 # LSP server configs (native 0.11+)
-├── snippets/            # Text snippets
-└── spell/               # Spell files
+`lsp/<name>.lua` returns a `vim.lsp.Config`. The file name is the client name
+that `vim.lsp.enable` uses.
+
+```lua
+---@type vim.lsp.Config
+return {
+  cmd = { 'server-binary' },
+  filetypes = { 'lua' },
+  root_markers = { '.git' },
+  settings = {},
+}
 ```
 
-## Testing Changes
+Check that the binary resolves through the mise shims before you add a server:
 
-### Quick Syntax Check
 ```bash
-luac -p lua/config/options.lua
+command -v <server-binary>
 ```
 
-### Full LSP Test
-```bash
-# Create test file
-echo 'local x = 1' > /tmp/test.lua
+## Checks
 
-# Open in headless nvim with LSP
+```bash
+stylua --check .                       # formatting
+nvim --headless +'checkhealth' +qa     # health
+nvim --headless -c 'qa'                # config loads without an error
+nvim --headless --startuptime /tmp/s.log -c 'qa'   # startup time
+```
+
+LSP attach test: open a file of the language and print the clients.
+
+```bash
 nvim --headless \
-  -c 'lua vim.lsp.enable({"lua_ls"})' \
-  -c 'edit /tmp/test.lua' \
-  -c 'sleep 2' \
-  -c 'lua print(#vim.lsp.get_active_clients())' \
+  -c 'edit main.go' \
+  -c 'lua vim.wait(20000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end, 100)' \
+  -c 'lua print(vim.inspect(vim.tbl_map(function(c) return c.name end, vim.lsp.get_clients({ bufnr = 0 }))))' \
   -c 'qa'
-
-# Clean up
-rm /tmp/test.lua
 ```
 
-### Plugin Health
-```bash
-nvim --headless +'lua vim.health.report()' +qa
-```
+After a plugin change, run `:packupdate` in Neovim, then commit
+`nvim-pack-lock.json`.
+
+## Style
+
+Format with stylua. `.stylua.toml` sets 160 columns, two spaces, Unix line
+endings, `AutoPreferSingle` quotes, and `call_parentheses = "None"`.
+
+Use `snake_case` for modules, functions, and variables, and
+`SCREAMING_SNAKE_CASE` for constants. Add LuaCATS annotations to LSP configs
+and public functions. Use `pcall` for operations that can fail and `vim.uv` for
+filesystem calls.

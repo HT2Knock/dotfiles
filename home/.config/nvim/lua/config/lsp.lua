@@ -1,82 +1,25 @@
--- Override individual server settings by extending lspconfig's defaults.
--- This deep-merges with nvim-lspconfig's configs — no need to maintain full files.
---
--- Example: tweak gopls to use gofumpt by default
---   vim.lsp.config('gopls', {
---     settings = { gopls = { formatting = { gofumpt = true } } },
---   })
---
--- Example: custom lua-language-server settings
---   vim.lsp.config('lua_ls', {
---     settings = {
---       Lua = {
---         completion = { callSnippet = 'Replace' },
---         diagnostics = { disable = { 'missing-fields' } },
---       },
---     },
---   })
-
+-- Native LSP. Each server has a file in lsp/ that owns its command, filetypes,
+-- and settings. The servers come from mise, not from Mason.
 vim.lsp.codelens.enable(true)
 
-vim.lsp.enable 'tsc'
+vim.lsp.enable {
+  'lua_ls',
+  'gopls',
+  'tsgo',
+  'eslint',
+  'tailwindcss',
+  'cssls',
+  'html',
+  'jsonls',
+  'yamlls',
+  'bashls',
+  'ruff',
+  'ty',
+  'taplo',
+}
 
-vim.lsp.config('tsc', {
-  cmd = function(dispatchers, _)
-    local mason_tsc = vim.fn.stdpath 'data' .. '/mason/bin/tsc'
-    local cmd = vim.fn.executable(mason_tsc) == 1 and mason_tsc or 'tsc'
-    return vim.lsp.rpc.start({ cmd, '--lsp', '--stdio' }, dispatchers)
-  end,
-})
-
-vim.lsp.config('tailwindcss', {
-  filetypes = {
-    'html',
-    'css',
-    'less',
-    'postcss',
-    'sass',
-    'scss',
-    'javascript',
-    'javascriptreact',
-    'typescript',
-    'typescriptreact',
-    'astro',
-  },
-})
-
-vim.lsp.config('harper_ls', {
-  filetypes = { 'markdown', 'text' },
-})
-
-vim.lsp.config('gopls', {
-  settings = {
-    gopls = {
-      directoryFilters = { '-node_modules', '-.git', '-.github', '-bin', '-build' },
-      gofumpt = true,
-      usePlaceholders = true,
-      staticcheck = true,
-
-      analyses = {
-        fieldalignment = true,
-        shadow = true,
-        unusedwrite = true,
-        useany = true,
-        nilness = true,
-        unusedparams = true,
-      },
-
-      hints = {
-        assignVariableTypes = true,
-        compositeLiteralFields = true,
-        compositeLiteralTypes = true,
-        constantValues = true,
-        functionTypeParameters = true,
-        parameterNames = true,
-        rangeVariableTypes = true,
-      },
-    },
-  },
-})
+-- harper_ls stays off until config.prose turns it on.
+vim.lsp.enable('harper_ls', false)
 
 vim.diagnostic.config {
   signs = {
@@ -94,8 +37,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(event)
     local client = vim.lsp.get_client_by_id(event.data.client_id)
 
-    -- harper-ls (natural language linter) is noisy on markdown written by others/AI.
-    -- Restrict it to the personal notes workspace only.
+    -- harper-ls is a prose linter. Keep it on the personal notes only.
     if client and client.name == 'harper_ls' and not require('config.notes').is_note() then
       client:stop(true)
       return

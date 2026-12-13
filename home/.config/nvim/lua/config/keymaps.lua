@@ -14,7 +14,6 @@ vim.keymap.set('n', ']e', function()
 end, { desc = 'Jump to next error' })
 
 -- Window navigation
--- See `:help wincmd` for all window commands
 vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Focus left window' })
 vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Focus right window' })
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Focus lower window' })
@@ -62,47 +61,6 @@ vim.keymap.set('i', ';', ';<c-g>u')
 -- Save file in all modes
 vim.keymap.set({ 'i', 'x', 'n', 's' }, '<C-s>', '<cmd>w<cr><esc>', { desc = 'Save File' })
 
--- context upward
-vim.keymap.set('n', '[;', function()
-  require('treesitter-context').go_to_context(vim.v.count1)
-end, { desc = 'Go upward in context', silent = true })
-
--- text object
-vim.keymap.set({ 'x', 'o' }, 'af', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@function.outer', 'textobjects')
-end)
-vim.keymap.set({ 'x', 'o' }, 'if', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@function.inner', 'textobjects')
-end)
-
-vim.keymap.set({ 'x', 'o' }, 'ab', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@block.outer', 'textobjects')
-end)
-vim.keymap.set({ 'x', 'o' }, 'ib', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@block.inner', 'textobjects')
-end)
-
-vim.keymap.set({ 'x', 'o' }, 'al', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@loop.outer', 'textobjects')
-end)
-vim.keymap.set({ 'x', 'o' }, 'il', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@loop.inner', 'textobjects')
-end)
-
-vim.keymap.set({ 'x', 'o' }, 'aa', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@parameter.outer', 'textobjects')
-end)
-vim.keymap.set({ 'x', 'o' }, 'ia', function()
-  require('nvim-treesitter-textobjects.select').select_textobject('@parameter.inner', 'textobjects')
-end)
-
-vim.keymap.set({ 'n', 'o', 'x' }, ']f', function()
-  require('nvim-treesitter-textobjects.move').goto_next_start('@function.outer', 'textobjects')
-end, { desc = 'Next function' })
-vim.keymap.set({ 'n', 'o', 'x' }, ']F', function()
-  require('nvim-treesitter-textobjects.move').goto_previous('@function.outer', 'textobjects')
-end, { desc = 'Previous function' })
-
 -- Move lines with Alt+j/k
 vim.keymap.set('n', '<A-j>', "<cmd>execute 'move .+' . v:count1<cr>==", { desc = 'Move Down' })
 vim.keymap.set('n', '<A-k>', "<cmd>execute 'move .-' . (v:count1 + 1)<cr>==", { desc = 'Move Up' })
@@ -119,17 +77,14 @@ vim.keymap.set('n', ']b', '<cmd>bnext<cr>', { desc = 'Next Buffer' })
 vim.keymap.set('n', '<leader>bb', '<cmd>e #<cr>', { desc = 'Switch to Other Buffer' })
 vim.keymap.set('n', '<leader>`', '<cmd>e #<cr>', { desc = 'Switch to Other Buffer' })
 
--- Buffer deletion with Snacks
-vim.keymap.set('n', '<leader>bd', function()
-  local ok, snacks = pcall(require, 'snacks')
-  if ok then
-    snacks.bufdelete()
-  end
-end, { desc = 'Delete Buffer' })
+-- Buffer deletion
+vim.keymap.set('n', '<leader>bd', '<cmd>bdelete<cr>', { desc = 'Delete Buffer' })
 vim.keymap.set('n', '<leader>bo', function()
-  local ok, snacks = pcall(require, 'snacks')
-  if ok then
-    snacks.bufdelete.other()
+  local current = vim.api.nvim_get_current_buf()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if buf ~= current and vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buflisted then
+      pcall(vim.cmd, 'bdelete ' .. buf)
+    end
   end
 end, { desc = 'Delete Other Buffers' })
 vim.keymap.set('n', '<leader>bD', '<cmd>:bd<cr>', { desc = 'Delete Buffer and Window' })
@@ -144,7 +99,7 @@ vim.keymap.set('n', '<leader>K', '<cmd>norm! K<cr>', { desc = 'Keywordprg' })
 vim.keymap.set('x', '<', '<gv')
 vim.keymap.set('x', '>', '>gv')
 
--- Add comments above/below (uses built-in gc operator, Neovim 0.10+)
+-- Add comments above/below (uses the built-in gc operator)
 vim.keymap.set('n', 'gco', 'o<esc>gcc', { desc = 'Add Comment Below' })
 vim.keymap.set('n', 'gcO', 'O<esc>gcc', { desc = 'Add Comment Above' })
 
@@ -165,6 +120,65 @@ end, { desc = 'Location List' })
 
 -- LSP codelens
 vim.keymap.set('n', '<leader>cr', vim.lsp.codelens.run, { desc = '[C]odeLens [R]un' })
+
+-- Toggles
+vim.keymap.set('n', '<leader>ts', function()
+  vim.wo.spell = not vim.wo.spell
+  vim.notify('Spell ' .. (vim.wo.spell and 'on' or 'off'))
+end, { desc = 'Toggle spell' })
+
+vim.keymap.set('n', '<leader>tw', function()
+  vim.wo.wrap = not vim.wo.wrap
+  vim.notify('Wrap ' .. (vim.wo.wrap and 'on' or 'off'))
+end, { desc = 'Toggle wrap' })
+
+vim.keymap.set('n', '<leader>th', function()
+  local enabled = vim.lsp.inlay_hint.is_enabled { bufnr = 0 }
+  vim.lsp.inlay_hint.enable(not enabled, { bufnr = 0 })
+  vim.notify('Inlay hints ' .. (not enabled and 'on' or 'off'))
+end, { desc = 'Toggle inlay hints' })
+
+vim.keymap.set('n', '<leader>tD', function()
+  local enabled = vim.diagnostic.is_enabled { bufnr = 0 }
+  vim.diagnostic.enable(not enabled, { bufnr = 0 })
+  vim.notify('Diagnostics ' .. (not enabled and 'on' or 'off'))
+end, { desc = 'Toggle diagnostics' })
+
+vim.keymap.set('n', '<leader>tb', function()
+  require('gitsigns').toggle_current_line_blame()
+end, { desc = 'Toggle git blame line' })
+
+vim.keymap.set('n', '<leader>tn', function()
+  require('config.prose').toggle()
+end, { desc = 'Toggle prose lint' })
+
+-- Notes: load obsidian on first use, then run its command.
+local function obsidian(command)
+  require('config.pack').load 'obsidian'
+  vim.cmd('Obsidian ' .. command)
+end
+
+vim.keymap.set('n', '<leader>nd', function()
+  obsidian 'today'
+end, { desc = 'Today Note' })
+vim.keymap.set('n', '<leader>ny', function()
+  obsidian 'yesterday'
+end, { desc = 'Yesterday Note' })
+vim.keymap.set('n', '<leader>nt', function()
+  obsidian 'tomorrow'
+end, { desc = 'Tomorrow Note' })
+vim.keymap.set('n', '<leader>nf', function()
+  obsidian 'search'
+end, { desc = 'Find in notes' })
+vim.keymap.set('n', '<leader>np', function()
+  obsidian 'paste_img'
+end, { desc = 'Paste image from clipboard' })
+vim.keymap.set('n', '<leader>nn', function()
+  obsidian 'new'
+end, { desc = 'Create a new note' })
+vim.keymap.set('n', '<leader>nh', function()
+  obsidian 'new_from_template'
+end, { desc = 'Insert template' })
 
 -- Copy file path / selection reference for pasting into AI chats
 local function copy_ref(opts)
@@ -190,12 +204,10 @@ local function copy_ref(opts)
   end)
 end
 
--- normal mode: copy just the file path
 vim.keymap.set('n', '<leader>cp', function()
   copy_ref {}
 end, { desc = 'Copy file path' })
 
--- visual mode: copy the file path plus the selected line range
 vim.keymap.set('v', '<leader>cp', function()
   copy_ref { visual = true }
 end, { desc = 'Copy file path with line range' })
