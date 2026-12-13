@@ -18,6 +18,16 @@ vim.api.nvim_create_autocmd('TextPutPost', {
   end,
 })
 
+vim.api.nvim_create_autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
+  desc = 'Read a buffer again when the file changed on disk',
+  group = augroup 'checktime',
+  callback = function()
+    if vim.o.buftype ~= 'nofile' then
+      vim.cmd 'checktime'
+    end
+  end,
+})
+
 vim.api.nvim_create_autocmd('VimResized', {
   desc = 'Resize splits on terminal resize',
   group = augroup 'resize_splits',
@@ -48,6 +58,8 @@ vim.api.nvim_create_autocmd('FileType', {
 
     if vim.bo[args.buf].filetype == 'markdown' then
       vim.opt_local.textwidth = 80
+      vim.opt_local.relativenumber = false
+      vim.opt_local.signcolumn = 'auto'
     end
   end,
 })

@@ -25,6 +25,7 @@ local modules = {
   csv = require 'plugins.csv',
   debug = require 'plugins.debug',
   fzf = require 'plugins.fzf',
+  git_conflict = require 'plugins.git_conflict',
   gitsigns = require 'plugins.gitsigns',
   leetcode = require 'plugins.leetcode',
   lint = require 'plugins.lint',
