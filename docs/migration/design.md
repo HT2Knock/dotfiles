@@ -123,13 +123,16 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 32 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 32.
+- Shared skills: 34 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 34, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 35.
 - `browse` and `firecrawl-local` are global: they drive the browser and a local
-  crawler on both machines, and move to `~/src/agent-skills`.
+  crawler on both machines, and live in `~/src/agent-skills`.
 - `m365-connector` and `teams-browser` are work only: they drive the work
   Microsoft account. They live in `~/src/work-skills`, with a `[skills]` entry
-  in `~/.config/mise/config.work.toml` on the Mac. That file is host only.
+  in `~/.config/mise/config.work.toml` on the Mac. That file is host only. mise
+  loads it only when an environment selects it, so `miserc.local.toml` on that
+  machine sets `env = ["work"]`; that file is host only too.
 - `prune = true` removes a link that is no longer declared. It never removes a
   real directory, so a first sync on a machine that still holds plain skill
   directories leaves them alone; move them to the source first.
@@ -163,8 +166,9 @@ Each phase ends with a check and a commit. A failed check stops the phase.
 2. Map each entry to `[bootstrap.packages]`: `brew:<name>`,
    `brew-cask:<name>`, `brew:<tap>/<name>` for a third-party tap. A tool that
    `[tools]` owns is dropped from the list, not declared twice.
-3. Write the list in `home/.config/mise/config.macos.toml` with the taps under
-   `[bootstrap.brew.taps]`.
+3. Write the list in `home/.config/mise/config.macos.toml` with the taps a
+   declared package needs under `[bootstrap.brew.taps]`. mise taps a default
+   GitHub URL on demand, so a tap that no package needs gets no entry.
 4. Check: `mise bootstrap packages status` reports no missing package on the Mac,
    and `mise bootstrap packages apply --dry-run` prints no install command.
 5. Code that needs no cask goes to `[bootstrap.packages."macos-app:<name>"]`.

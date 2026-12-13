@@ -40,6 +40,7 @@ lives. Both machines run `main`. The design and the phase list are in
 - Skills: 32 declared in `[skills]` and linked into `~/.agents/skills` and
   `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
   (`atlassian-cli`, `gcx`) left the shared repository for the work workspace.
+  After phases 1 to 4 the set is 34 declared, 35 linked with the fnox skill.
 - Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
   `home/.config/fnox/config.toml`, encrypted to an age identity at
   `~/.config/age/keys.txt` with mode `0600`. `opencode.service` starts through
@@ -90,11 +91,16 @@ lives. Both machines run `main`. The design and the phase list are in
 - AeroSpace, the macOS Ghostty values, and `zshenv-local`/`zsh-local` deploy
   from the `macos` group.
 - Phase 1: `config.macos.toml` declares 223 Homebrew packages, 203 formulae and
-  20 casks, and 7 tap URLs. `mise bootstrap packages status --missing` exits 0
+  20 casks, and 5 tap URLs. `mise bootstrap packages status --missing` exits 0
   and `apply --dry-run` prints no install command. The `[tools]` owners are not
-  declared twice, and the duplicate `opencode-v2` counts once, as the formula
-  the Mac runs. `sbx` and `neru` stay with Homebrew: their tap casks use DSL
-  that mise does not implement, so status reported an error.
+  declared twice. The Mac runs opencode from `anomalyco/tap/opencode-v2`, so
+  that formula is declared. `sbx` and `neru` stay with Homebrew: their tap casks
+  use DSL that mise does not implement, so status reported an error.
+- Phase 1 leftovers, on purpose: 6 of the 11 installed taps are not declared
+  (`docker/tap`, `goreleaser/tap`, `iina/mpv-iina`, `omar16100/atlassian-cli`,
+  `rtk-ai/tap`, `y3owk1n/tap`), because no declared package needs them and mise
+  taps a default GitHub tap on demand. `omar16100/atlassian-cli` serves a tool
+  that `[tools]` owns.
 - Phase 2: `browse` and `firecrawl-local` live in `~/src/agent-skills` at
   `117a9c8`; `m365-connector` and `teams-browser` live in a local-only git
   repository at `~/src/work-skills`. `~/.config/mise/config.work.toml` declares
@@ -120,4 +126,8 @@ lives. Both machines run `main`. The design and the phase list are in
   hostname.
 - `packages/user-tools.txt` still names `official:opencode`, while the Mac runs
   the tap formula. One of the two owners must go.
+- `/Applications` holds apps that no declaration owns: Office (Excel, Word,
+  PowerPoint, OneNote), OneDrive, Windows App, Rex, Vikey, and NinjaRMMAgent.
+  Phase 1 step 5 gives `macos-app:` as the owner, but each entry needs a URL and
+  a sha256, so nothing is declared yet.
 
