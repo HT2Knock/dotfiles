@@ -339,9 +339,9 @@ set -euo pipefail
 
 [[ "$(findmnt -no FSTYPE /)" == btrfs ]] || exit 0
 
-# The steps below need root. Without a terminal, sudo cannot read a password, so
-# an unattended run reports them instead of failing the whole bootstrap.
-if ! sudo -n true 2>/dev/null && [[ ! -t 0 ]]; then
+# The steps below need root. sudo -v prompts when a terminal can answer and fails
+# at once when none can, so an unattended run reports the skip instead.
+if ! sudo -n true 2>/dev/null && ! sudo -v; then
   printf '[bootstrap] skipped the snapper and plocate setup: no terminal for sudo\n'
   exit 0
 fi
