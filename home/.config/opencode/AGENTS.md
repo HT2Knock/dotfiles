@@ -10,9 +10,12 @@
 
 ## Package management
 
-- Add or remove packages by editing `packages/repo.txt` and `packages/aur.txt`, then run
-  `scripts/install-packages.sh`. Run `scripts/export-packages.sh` to refresh the lists
-  from the current system.
+- System packages live in `[bootstrap.packages]` in
+  `home/.config/mise/config.linux.toml`. Add or remove an entry, then run
+  `mise dot apply` and `mise bootstrap packages apply`.
+- Tools that `[tools]` owns, such as Neovim, the LSP servers, and the formatters,
+  do not go in `[bootstrap.packages]`. Add them to `[tools]` and run
+  `mise install`.
 - Run package commands one at a time. A second pacman process fails on the database lock.
 - The agent shell has no TTY. Pass `--noconfirm` to paru, so pacman confirmation prompts
   do not block.

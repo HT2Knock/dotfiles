@@ -1,30 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Write the current explicit packages to the package lists in this repository.
+# Print the explicit packages of this machine as [bootstrap.packages] entries.
 #
-# The lists are the source of truth for the declared system. This script is a
-# bootstrap and refresh helper. It overwrites both lists. Review the result with
-# 'git diff' before you commit.
+# The declaration in home/.config/mise/config.linux.toml is the source of truth.
+# This script shows the live system, so a package installed by hand is easy to
+# spot. Compare the output with the file, then edit the file by hand.
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-readonly OUT_DIR="$REPO_DIR/packages"
+readonly MISE_OWNED=(neovim lazygit go nodejs npm)
 
-mkdir -p "$OUT_DIR"
+is_mise_owned() {
+    local name="$1" owned
+    for owned in "${MISE_OWNED[@]}"; do
+        if [ "$name" = "$owned" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
 
-{
-    echo "# Explicitly installed repository packages."
-    echo "# Source of truth for 'scripts/install-packages.sh'. Edit by hand."
-    echo "# Refresh from the live system with 'scripts/export-packages.sh'."
-    pacman -Qqen | sort
-} >"$OUT_DIR/repo.txt"
+emit() {
+    local manager="$1" line
+    shift
+    while IFS= read -r line; do
+        if ! is_mise_owned "$line"; then
+            printf '"%s:%s" = "latest"\n' "$manager" "$line"
+        fi
+    done
+}
 
-{
-    echo "# Explicitly installed foreign and AUR packages."
-    echo "# Source of truth for 'scripts/install-packages.sh'. Edit by hand."
-    echo "# Refresh from the live system with 'scripts/export-packages.sh'."
-    pacman -Qqem | sort
-} >"$OUT_DIR/aur.txt"
-
-echo "Wrote $OUT_DIR/repo.txt and $OUT_DIR/aur.txt"
+emit pacman < <(pacman -Qqen | sort)
+emit aur < <(pacman -Qqem | sort)
