@@ -303,6 +303,8 @@ dotfile_groups = ["home", "linux"]
 "pacman:zsh" = "latest"
 
 # System files. mise writes these with sudo only where the owner differs.
+# The zram unit starts itself from this drop-in at boot, so it needs no service
+# entry: the unit is static and cannot be enabled.
 [bootstrap.files."/etc/systemd/zram-generator.conf"]
 content = '''
 [zram0]
@@ -312,3 +314,68 @@ compression-algorithm = zstd
 owner = "root"
 group = "root"
 mode = "0644"
+
+# Snapshot and scrub timers that the btrfs packages install. mise starts and
+# enables the units, and the packages in [bootstrap.packages] supply them.
+[bootstrap.services."snapper-timeline.timer"]
+state = "running"
+enabled = true
+
+[bootstrap.services."snapper-cleanup.timer"]
+state = "running"
+enabled = true
+
+[bootstrap.services."btrfs-scrub.timer"]
+state = "running"
+enabled = true
+
+# Snapper writes its own configuration, and `create-config` also makes the
+# .snapshots subvolume, so mise cannot declare the file. The plocate line edit
+# would leave a second PRUNENAMES assignment, which would drop the values in the
+# first one. The task runs on every bootstrap, so it checks first.
+[tasks.bootstrap]
+description = "Finish the root steps that the bootstrap sections cannot declare"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ "$(findmnt -no FSTYPE /)" == btrfs ]] || exit 0
+
+# The steps below need root. Without a terminal, sudo cannot read a password, so
+# an unattended run reports them instead of failing the whole bootstrap.
+if ! sudo -n true 2>/dev/null && [[ ! -t 0 ]]; then
+  printf '[bootstrap] skipped the snapper and plocate setup: no terminal for sudo\n'
+  exit 0
+fi
+
+if [[ ! -f /etc/snapper/configs/root ]]; then
+  sudo snapper -c root create-config /
+fi
+
+# Snapper prints KEY="value" for a requested key.
+has_value() {
+  [[ "$(sudo snapper -c root get-config "$1")" == *"\"$2\""* ]]
+}
+
+for setting in \
+  TIMELINE_LIMIT_HOURLY=5 \
+  TIMELINE_LIMIT_DAILY=7 \
+  TIMELINE_LIMIT_WEEKLY=0 \
+  TIMELINE_LIMIT_MONTHLY=0 \
+  TIMELINE_LIMIT_YEARLY=0 \
+  NUMBER_LIMIT=10 \
+  NUMBER_LIMIT_IMPORTANT=10; do
+  key="${setting%%=*}"
+  value="${setting#*=}"
+  has_value "$key" "$value" || sudo snapper -c root set-config "$setting"
+done
+
+# Stop plocate from indexing the read-only snapshot trees.
+if ! grep -q '\.snapshots' /etc/updatedb.conf; then
+  if grep -q '^PRUNENAMES' /etc/updatedb.conf; then
+    sudo sed -i '/^PRUNENAMES/ s/"$/ .snapshots"/' /etc/updatedb.conf
+  else
+    printf 'PRUNENAMES = ".snapshots"\n' | sudo tee -a /etc/updatedb.conf >/dev/null
+  fi
+fi
+'''
