@@ -72,6 +72,11 @@ mkdir -p "$XDG_CACHE_HOME/zsh"
 
 source "$ZDOTDIR/zsh-functions"
 zsh_add_file "zsh-exports"
+
+# Load the secrets fnox holds for this machine. 23 ms per interactive shell.
+if (( $+commands[fnox] )); then
+    eval "$(fnox export --format shell --shell zsh 2>/dev/null)"
+fi
 zsh_add_file "zsh-aliases"
 
 # =============================================================================

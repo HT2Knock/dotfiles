@@ -71,8 +71,10 @@ mise lock -p linux-x64,macos-arm64
 - `[bootstrap.packages]` owns everything else, with `pacman:` and `aur:` on Linux and
   `brew:` and `brew-cask:` on macOS.
 - Commit `mise.lock`. It must cover `linux-x64` and `macos-arm64`.
-- Never commit a secret. Use `fnox`, `[dotfiles] mode = "fnox"`, or an existing
-  `~/.secrets` file. Work values stay out of this repository.
+- Never commit a secret. Use `fnox`: the encrypted value lives in
+  `home/.config/fnox/config.toml`, and the age identity lives at
+  `~/.config/age/keys.txt` with mode `0600`. A service reads its environment
+  through `fnox exec`. Work values stay out of this repository.
 
 ## Verification by change type
 

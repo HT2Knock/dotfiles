@@ -39,6 +39,8 @@ stylua = "latest"
 prettier = "latest"
 shfmt = "latest"
 shellcheck = "latest"
+fnox = "latest"
+age = "latest"
 gitleaks = "latest"
 
 # Deploy one file at a time from each group, and only files in the git index.
@@ -206,6 +208,7 @@ check neovim nvim --version
 check neovim-load nvim --headless -c qa
 check stylua stylua --check "$HOME/dotfiles/home/.config/nvim"
 check shellcheck shellcheck -S error "$HOME/dotfiles"/scripts/*.sh
+check fnox fnox check
 check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
 
 history_findings="$(gitleaks git --no-banner --redact --report-format json --report-path /dev/stdout "$HOME/dotfiles" 2>/dev/null | grep -c RuleID || true)"
