@@ -58,9 +58,16 @@ lives. The Mac column is the remaining work; knockon is done.
 
 ## knockon, open
 
-- `git history: 6 finding(s)` in `scripts/spam.sh`, from two commits. The file
-  is gone from `HEAD`. A rewrite needs the user's decision, and the tokens need
-  a rotation.
+- Rotate the work API tokens that the removed `scripts/spam.sh` carried. History
+  was rewritten with `git filter-repo` on 2026-12-13, every ref and tag was
+  force-pushed, and `gitleaks git` now reports no finding. GitHub keeps the old
+  objects reachable by SHA until it collects them, so the rotation is the fix
+  that does not depend on the host.
+- Every other clone still has the old history. The Mac must fetch the rewritten
+  refs or clone again before it pushes.
+- `opencode` lives once, from the official installer at `~/.opencode/bin`. The
+  `pacman:opencode` declaration is gone; remove the package itself with
+  `sudo pacman -Rns opencode`.
 - `scripts/format-backup-disk.sh` and `scripts/setup-backup.sh` stay as scripts.
   They act on a disk that is plugged in later, and the format step confirms a
   wipe, so no config can declare them. Both now take restic from
