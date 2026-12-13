@@ -220,6 +220,9 @@ aube = { path = "locks/npm-tailwindcss-language-server/0.16.0", digest = "sha256
 backend = "npm:@tailwindcss/language-server"
 specifiers = ["latest"]
 
+[tools."npm:@tailwindcss/language-server".provenance]
+repository = "github.com/tailwindlabs/tailwindcss-intellisense"
+
 [[tools."npm:@typescript/native-preview"]]
 version = "7.0.0-dev.20260707.2"
 aube = { path = "locks/npm-typescript-native-preview/7.0.0-dev.20260707.2", digest = "sha256:a45a98c540ad73f14a677ee62351ea6f8e1d714903f7dfe7f0d2f3bddc6133fb" }
@@ -232,6 +235,9 @@ aube = { path = "locks/npm-bash-language-server/5.8.1", digest = "sha256:79e3106
 backend = "npm:bash-language-server"
 specifiers = ["latest"]
 
+[tools."npm:bash-language-server".provenance]
+repository = "github.com/bash-lsp/bash-language-server"
+
 [[tools."npm:vscode-langservers-extracted"]]
 version = "4.10.0"
 aube = { path = "locks/npm-vscode-langservers-extracted/4.10.0", digest = "sha256:00d52201971e5f794da0cf47e0ab03b0eb42b146358be04df62de05bb0bdc2bf" }
@@ -243,6 +249,9 @@ version = "2.0.0"
 aube = { path = "locks/npm-yaml-language-server/2.0.0", digest = "sha256:003c783b0c57922caacc12989ba1816524b2e37750ccde295461facc42e8646a" }
 backend = "npm:yaml-language-server"
 specifiers = ["latest"]
+
+[tools."npm:yaml-language-server".provenance]
+repository = "github.com/redhat-developer/yaml-language-server"
 
 [[tools.prettier]]
 version = "3.10.2"
