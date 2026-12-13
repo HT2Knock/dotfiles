@@ -20,7 +20,7 @@
 	colorMoved = default
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
 
 [delta]
   minus-style                   = syntax "#37222c"
@@ -38,4 +38,7 @@
 	defaultBranch = main
 [credential "https://github.com"]
 	helper = 
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
+
+[includeIf "gitdir:~/work/airrlabs/"]
+	path = ~/.config/git/airrlabs.gitconfig

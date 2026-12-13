@@ -1,0 +1,311 @@
+import type {
+  ExtensionAPI,
+  ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { homedir } from "node:os";
+
+type SafetyConfig = {
+  enabled: boolean;
+};
+
+type Risk = {
+  action: string;
+  command?: string;
+  reason?: string;
+  severity: "destructive" | "risky";
+};
+
+const CONFIG_PATH = join(homedir(), ".pi", "agent", "safety-guard.json");
+
+const DEFAULT_CONFIG: SafetyConfig = { enabled: true };
+
+function loadConfig(): SafetyConfig {
+  try {
+    const parsed = JSON.parse(
+      readFileSync(CONFIG_PATH, "utf8"),
+    ) as Partial<SafetyConfig>;
+    return { ...DEFAULT_CONFIG, ...parsed };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+function saveConfig(config: SafetyConfig) {
+  mkdirSync(dirname(CONFIG_PATH), { recursive: true });
+  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", "utf8");
+}
+
+function formatRisk(risk: Risk): string {
+  const lines = [`ACTION: ${risk.action}`];
+  if (risk.command) lines.push(`COMMAND: \`${risk.command}\``);
+  if (risk.reason) lines.push(`REASON: ${risk.reason}`);
+  return lines.join("\n");
+}
+
+function shellWords(command: string): string[] {
+  return command
+    .split(/\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function classifyBash(command: string): Risk | undefined {
+  const normalized = command.replace(/\\\n/g, " ").replace(/\s+/g, " ").trim();
+  const words = shellWords(normalized);
+
+  if (
+    /\brm\b[\s\S]*(-r|-R|-f|--recursive|--force)\b/i.test(normalized) ||
+    /\bfind\b[\s\S]*\s-delete\b/i.test(normalized)
+  ) {
+    return {
+      action: "Delete files or directories",
+      command,
+      reason: "The command removes data from the filesystem.",
+      severity: "destructive",
+    };
+  }
+
+  if (
+    /\b(sudo\s+)?(apt|apt-get|dnf|yum|pacman|brew)\s+(remove|purge|uninstall|autoremove)\b/i.test(
+      normalized,
+    )
+  ) {
+    return {
+      action: "Remove system packages",
+      command,
+      reason: "Package removal can change the host system outside the project.",
+      severity: "destructive",
+    };
+  }
+
+  if (
+    /\b(psql|pgcli|mysql|mariadb|sqlite3|sqlcmd|cockroach|sqsh|sqlplus|db2)\b/i.test(
+      normalized,
+    )
+  ) {
+    if (
+      /\bDROP\s+(?:TABLE|DATABASE|INDEX|SCHEMA|VIEW|MATERIALIZED\s+VIEW|FUNCTION|PROCEDURE|SEQUENCE|TYPE)\b/i.test(
+        normalized,
+      )
+    ) {
+      return {
+        action: "Drop a database object",
+        command,
+        reason: "DROP permanently removes database objects and their data.",
+        severity: "destructive",
+      };
+    }
+    if (/\bTRUNCATE(?:\s+TABLE)?\b/i.test(normalized)) {
+      return {
+        action: "Truncate a database table",
+        command,
+        reason: "TRUNCATE removes all rows without row-level recovery.",
+        severity: "destructive",
+      };
+    }
+    if (/\bDELETE\s+FROM\b/i.test(normalized)) {
+      return {
+        action: "Delete rows from a database table",
+        command,
+        reason:
+          "DELETE FROM removes row data; without a WHERE clause it empties the table.",
+        severity: "destructive",
+      };
+    }
+    if (/\bALTER\s+TABLE\b[\s\S]*?\bDROP\b/i.test(normalized)) {
+      return {
+        action: "Drop a database column or constraint",
+        command,
+        reason:
+          "ALTER TABLE ... DROP permanently removes a column or constraint and its data.",
+        severity: "destructive",
+      };
+    }
+  }
+
+  if (
+    /\b(sudo\s+)?(systemctl|service)\s+(stop|disable|restart)\b/i.test(
+      normalized,
+    )
+  ) {
+    return {
+      action: "Change system service state",
+      command,
+      reason: "Service changes can disrupt running system processes.",
+      severity: "risky",
+    };
+  }
+
+  if (words.includes("sudo")) {
+    return {
+      action: "Run a privileged system command",
+      command,
+      reason: "sudo commands can modify system-level state.",
+      severity: "risky",
+    };
+  }
+
+  return undefined;
+}
+
+function lastUserText(ctx: ExtensionContext): string {
+  const entries = ctx.sessionManager.getEntries();
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i] as any;
+    const message = entry.type === "message" ? entry.message : undefined;
+    if (message?.role !== "user") continue;
+    const content = message.content;
+    if (typeof content === "string") return content;
+    if (Array.isArray(content)) {
+      return content
+        .map((part) =>
+          part?.type === "text" && typeof part.text === "string"
+            ? part.text
+            : "",
+        )
+        .join("\n")
+        .trim();
+    }
+  }
+  return "";
+}
+
+function userExplicitlyRequestedRisk(userText: string, risk: Risk): boolean {
+  const text = userText.toLowerCase();
+  if (!text) return false;
+
+  const explicitDestructiveVerb =
+    /\b(delete|remove|erase|wipe|purge|destroy|overwrite|replace|drop|truncate|shred|uninstall|disable|stop|restart)\b/i.test(
+      text,
+    );
+  if (!explicitDestructiveVerb) return false;
+
+  if (risk.command && text.includes(risk.command.toLowerCase())) return true;
+
+  const action = risk.action.toLowerCase();
+  return (
+    (action.includes("delete") &&
+      /\b(delete|remove|erase|wipe|purge)\b/i.test(text)) ||
+    (action.includes("overwrite") && /\b(overwrite|replace)\b/i.test(text)) ||
+    (action.includes("drop") && /\bdrop\b/i.test(text)) ||
+    (action.includes("truncate") && /\btruncate\b/i.test(text)) ||
+    (action.includes("system") &&
+      /\b(sudo|system|service|package|uninstall|remove)\b/i.test(text))
+  );
+}
+
+async function shouldAllowRisk(
+  risk: Risk,
+  ctx: ExtensionContext,
+): Promise<boolean> {
+  if (!ctx.hasUI) return false;
+
+  const choice = await ctx.ui.select(
+    `${formatRisk(risk)}\n\nAllow this action?`,
+    ["Allow once", "Block"],
+  );
+
+  return choice === "Allow once";
+}
+
+export default function safetyGuard(pi: ExtensionAPI) {
+  let config = loadConfig();
+
+  function setEnabled(enabled: boolean) {
+    config = { ...config, enabled };
+    saveConfig(config);
+  }
+
+  pi.registerCommand("safety", {
+    description: "Manage Safety Guard: /safety enable|disable|status",
+    handler: async (args, ctx) => {
+      const subcommand = args.trim().toLowerCase();
+      if (subcommand === "enable") {
+        setEnabled(true);
+        ctx.ui.setStatus("safety", "safety: on");
+        ctx.ui.notify("Safety Guard enabled", "info");
+        return;
+      }
+      if (subcommand === "disable") {
+        setEnabled(false);
+        ctx.ui.setStatus("safety", "safety: off");
+        ctx.ui.notify("Safety Guard disabled", "warning");
+        return;
+      }
+      if (subcommand === "status" || subcommand === "") {
+        ctx.ui.notify(
+          `Safety Guard is ${config.enabled ? "enabled" : "disabled"}`,
+          config.enabled ? "info" : "warning",
+        );
+        return;
+      }
+      ctx.ui.notify(
+        "Usage: /safety enable | /safety disable | /safety status",
+        "warning",
+      );
+    },
+  });
+
+  pi.registerCommand("permissions", {
+    description: "Alias for Safety Guard: /permissions enable|disable|status",
+    handler: async (args, ctx) => {
+      const subcommand = args.trim().toLowerCase();
+      if (subcommand === "enable") {
+        setEnabled(true);
+        ctx.ui.setStatus("safety", "safety: on");
+        ctx.ui.notify("Safety Guard enabled", "info");
+        return;
+      }
+      if (subcommand === "disable") {
+        setEnabled(false);
+        ctx.ui.setStatus("safety", "safety: off");
+        ctx.ui.notify("Safety Guard disabled", "warning");
+        return;
+      }
+      if (subcommand === "status" || subcommand === "") {
+        ctx.ui.notify(
+          `Safety Guard is ${config.enabled ? "enabled" : "disabled"}`,
+          config.enabled ? "info" : "warning",
+        );
+        return;
+      }
+      ctx.ui.notify(
+        "Usage: /permissions enable | /permissions disable | /permissions status",
+        "warning",
+      );
+    },
+  });
+
+  pi.on("session_start", async (_event, ctx) => {
+    if (ctx.hasUI)
+      ctx.ui.setStatus("safety", `safety: ${config.enabled ? "on" : "off"}`);
+  });
+
+  pi.on("tool_call", async (event, ctx) => {
+    if (!config.enabled) return undefined;
+
+    let risk: Risk | undefined;
+    if (event.toolName === "bash") {
+      const command = (event.input as Record<string, unknown>).command;
+      if (typeof command === "string") risk = classifyBash(command);
+    }
+
+    if (!risk) return undefined;
+
+    if (userExplicitlyRequestedRisk(lastUserText(ctx), risk)) {
+      return undefined;
+    }
+
+    const allowed = await shouldAllowRisk(risk, ctx);
+    if (!allowed) {
+      return {
+        block: true,
+        reason: `Safety Guard blocked action.\n${formatRisk(risk)}`,
+      };
+    }
+
+    return undefined;
+  });
+}

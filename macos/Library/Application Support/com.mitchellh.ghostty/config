@@ -1,0 +1,5 @@
+# macOS-only values. Ghostty loads this file after ~/.config/ghostty/config.
+background-blur = macos-glass-clear
+macos-titlebar-style = hidden
+font-size = 14
+custom-shader = /Users/ht2knock/.config/ghostty/cursor_tail.glsl

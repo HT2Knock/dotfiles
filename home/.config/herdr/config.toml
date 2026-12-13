@@ -8,8 +8,19 @@ delay_seconds = 1
 prefix = "ctrl+a"
 
 split_horizontal = "prefix+minus"
+split_vertical = "prefix+shift+minus"
 
 switch_workspace = "prefix+shift+1..9"
+
+# Cycle workspace rows. Up/down matches the vertical sidebar order.
+previous_workspace = "prefix+up"
+next_workspace = "prefix+down"
+
+# Cycle agent panel rows across workspaces. Left/right pairs with workspace up/down.
+previous_agent = "prefix+left"
+next_agent = "prefix+right"
+
+open_worktree = "prefix+shift+o"
 
 [theme]
 name = "tokyo-night"
@@ -20,6 +31,7 @@ enabled = true
 
 [ui]
 show_agent_labels_on_pane_borders = false
+status_indicators = "symbols"
 
 [experimental]
 pane_history = false

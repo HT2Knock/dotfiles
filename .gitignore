@@ -44,3 +44,11 @@ home/.config/opencode/ntfy.json
 # Host-only mise values and plans
 home/.config/mise/config.local.toml
 home/.config/mise/plans/
+
+# gcx stores the Grafana credential in plaintext
+home/.config/gcx/
+.gcx.yaml
+
+# REA setup backups
+home/.config/opencode/*.rea.backup*
+home/.config/opencode/*.recovery
