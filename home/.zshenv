@@ -30,3 +30,6 @@ for dir in "$HOME/.local/share/mise/shims" "$HOME/.opencode/bin" "$HOME/.local/b
         *) export PATH="$dir:$PATH" ;;
     esac
 done
+
+# The OS group adds one file, for example the macOS browser and notes paths.
+[[ -f "$ZDOTDIR/zshenv-local" ]] && source "$ZDOTDIR/zshenv-local"

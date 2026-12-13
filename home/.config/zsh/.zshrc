@@ -25,6 +25,10 @@ zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/zcompcache"
 compinit
 
+# Interactive settings for this OS, for example the Homebrew shellenv and the
+# ssh-agent key list. It loads before the plugins so that a zstyle applies.
+[[ -f "$ZDOTDIR/zsh-local" ]] && source "$ZDOTDIR/zsh-local"
+
 # =============================================================================
 # PLUGINS
 # =============================================================================
@@ -102,6 +106,3 @@ function zvm_after_init() {
 
 # Source local zshenv config contail api key
 [[ -f ~/.zshenv.local ]] && source ~/.zshenv.local
-
-# bun completions
-[ -s "/home/t2knock/.bun/_bun" ] && source "/home/t2knock/.bun/_bun"

@@ -1,0 +1,17 @@
+alias free='free -h'
+
+alias psmem='ps auxf | sort -nr -k 4 | head -5'
+alias pscpu='ps auxf | sort -nr -k 3 | head -5'
+
+alias archlinx-fix-keys="sudo pacman-key --init && sudo pacman-key --populate archlinux && sudo pacman-key --refresh-keys"
+
+alias list_systemctl="systemctl list-unit-files --state=enabled"
+
+alias shutdown='sudo shutdown now'
+alias restart='sudo reboot'
+alias sys-suspend='sudo pm-suspend'
+
+alias port="ss -tulpn | grep"
+
+# bun completions
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"

@@ -1,0 +1,24 @@
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+zstyle :omz:plugins:ssh-agent identities id_ed25519 id_ed25519_second
+
+export DOCKER_HOST="unix://$HOME/.orbstack/run/docker.sock"
+
+# todo.txt and calendar.txt live with the notes, not in the working directory.
+export TODO_DIR="$HOME/Documents/T2Knock/JT-notes/personal"
+export TODO_FILE="$TODO_DIR/todo.txt"
+export DONE_FILE="$TODO_DIR/done.txt"
+
+# The modern-web-guidance CLI sends no telemetry.
+export DISABLE_TELEMETRY=1
+
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"
+export PATH="$PATH:$HOME/.orbstack/bin"
+
+alias psmem='ps aux -o pid,comm,pmem | sort -nr -k 3 | head -6'
+alias pscpu='ps aux -o pid,comm,pcpu | sort -nr -k 3 | head -6'
+alias port="lsof -i -P | grep"
+
+# bun completions
+[ -s "$HOME/.cache/.bun/_bun" ] && source "$HOME/.cache/.bun/_bun"
