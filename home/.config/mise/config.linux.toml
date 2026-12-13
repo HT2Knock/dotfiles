@@ -301,3 +301,14 @@ dotfile_groups = ["home", "linux"]
 "pacman:zoxide" = "latest"
 "pacman:zram-generator" = "latest"
 "pacman:zsh" = "latest"
+
+# System files. mise writes these with sudo only where the owner differs.
+[bootstrap.files."/etc/systemd/zram-generator.conf"]
+content = '''
+[zram0]
+zram-size = min(ram, 8192)
+compression-algorithm = zstd
+'''
+owner = "root"
+group = "root"
+mode = "0644"
