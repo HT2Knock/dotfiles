@@ -36,6 +36,11 @@ checksum_source = "mise-versions"
 url = "https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.82.0/oxfmt-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/oxc-project/oxc/releases/assets/845076526"
 
+[[tools."cargo:firecrawl-local"]]
+version = "0.1.1"
+backend = "cargo:firecrawl-local"
+specifiers = ["latest"]
+
 [[tools.fnox]]
 version = "1.52.0"
 backend = "packslip:github.com/jdx/fnox"

@@ -19,6 +19,7 @@ go = "latest"
 fzf = "latest"
 ripgrep = "latest"
 lazygit = "latest"
+"cargo:firecrawl-local" = "latest"
 
 # Language servers
 lua-language-server = "latest"
