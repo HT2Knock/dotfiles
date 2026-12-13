@@ -82,9 +82,6 @@ global_dirs = [".agents/skills", ".config/opencode/skills"]
 auto_sync = true
 prune = true
 
-[skills.atlassian-cli]
-source = "path:src/agent-skills/skills/atlassian-cli"
-
 [skills.autonomous-run]
 source = "path:src/agent-skills/skills/autonomous-run"
 
@@ -93,6 +90,9 @@ source = "path:src/agent-skills/skills/blast-radius"
 
 [skills.catch-up]
 source = "path:src/agent-skills/skills/catch-up"
+
+[skills.checklist-design]
+source = "path:src/agent-skills/skills/checklist-design"
 
 [skills.code-review]
 source = "path:src/agent-skills/skills/code-review"
@@ -106,17 +106,20 @@ source = "path:src/agent-skills/skills/create-verification-skill"
 [skills.diagnosing-bugs]
 source = "path:src/agent-skills/skills/diagnosing-bugs"
 
+[skills.fallow]
+source = "path:src/agent-skills/skills/fallow"
+
 [skills.fix-pr]
 source = "path:src/agent-skills/skills/fix-pr"
-
-[skills.gcx]
-source = "path:src/agent-skills/skills/gcx"
 
 [skills.grilling]
 source = "path:src/agent-skills/skills/grilling"
 
 [skills.handoff]
 source = "path:src/agent-skills/skills/handoff"
+
+[skills.modern-web-guidance]
+source = "path:src/agent-skills/skills/modern-web-guidance"
 
 [skills.no-comments]
 source = "path:src/agent-skills/skills/no-comments"
@@ -133,6 +136,9 @@ source = "path:src/agent-skills/skills/research"
 [skills.retro]
 source = "path:src/agent-skills/skills/retro"
 
+[skills.reverse-engineer-anything]
+source = "path:src/agent-skills/skills/reverse-engineer-anything"
+
 [skills.rex]
 source = "path:src/agent-skills/skills/rex"
 
@@ -142,6 +148,9 @@ source = "path:src/agent-skills/skills/security-audit"
 [skills.show-me-your-work]
 source = "path:src/agent-skills/skills/show-me-your-work"
 
+[skills.socratic-tutor]
+source = "path:src/agent-skills/skills/socratic-tutor"
+
 [skills.technical-writing]
 source = "path:src/agent-skills/skills/technical-writing"
 
@@ -150,6 +159,15 @@ source = "path:src/agent-skills/skills/to-tickets"
 
 [skills.unslop]
 source = "path:src/agent-skills/skills/unslop"
+
+[skills.use-modern-go]
+source = "path:src/agent-skills/skills/use-modern-go"
+
+[skills.vercel-react-best-practices]
+source = "path:src/agent-skills/skills/vercel-react-best-practices"
+
+[skills.web-design-guidelines]
+source = "path:src/agent-skills/skills/web-design-guidelines"
 
 [skills.why]
 source = "path:src/agent-skills/skills/why"
