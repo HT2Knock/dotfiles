@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Prepare the backup disk for scripts/backup.sh.
+# Prepare the backup disk for scripts/backup.sh, after format-backup-disk.sh.
 #
-# mise owns the packages: restic comes from [bootstrap.packages]. This script
-# does the disk work, which the config cannot declare because the mount point
-# and the owner depend on the disk that is plugged in. Run it once per disk,
-# after scripts/format-backup-disk.sh.
+# The disk work stays a script because the mount point and the owner depend on
+# the disk that is plugged in. restic comes from [bootstrap.packages].
 set -euo pipefail
 
 readonly MOUNT_POINT="/mnt/work"

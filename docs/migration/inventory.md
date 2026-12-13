@@ -49,6 +49,8 @@ lives. The Mac column is the remaining work; knockon is done.
   to the plocate prune list. The snapshot and scrub timers are declared in
   `[bootstrap.services]`, and the zram drop-in in `[bootstrap.files]`.
   `scripts/setup-system.sh` is deleted.
+- `arch_post_install.sh` installs only the base packages, paru, and mise. The
+  first bootstrap deploys the dotfiles, the second applies the declaration.
 - `packages/user-tools.txt` holds only the two programs with an interactive
   installer: `opencode` and `browse`. `scripts/install-user-tools.sh` keeps the
   `official:` handler and nothing else.

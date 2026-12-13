@@ -314,8 +314,7 @@ owner = "root"
 group = "root"
 mode = "0644"
 
-# Snapshot and scrub timers that the btrfs packages install. mise starts and
-# enables the units, and the packages in [bootstrap.packages] supply them.
+# The packages in [bootstrap.packages] supply these units.
 [bootstrap.services."snapper-timeline.timer"]
 state = "running"
 enabled = true

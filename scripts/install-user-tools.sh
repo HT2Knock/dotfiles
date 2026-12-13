@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Install the tools that mise cannot install, from packages/user-tools.txt.
-# Run this on a new machine, or after editing the manifest.
+# Install the programs in packages/user-tools.txt, which mise cannot install.
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

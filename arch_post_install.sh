@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Entry point for a fresh Arch install.
-#
-# The repository declares packages, dotfiles, tools, skills, and system files in
-# the mise config. This script only brings up what mise needs: sudo, an AUR
-# helper for paru, and mise itself. Then one bootstrap applies the declaration.
-#
-# Run it from the cloned repository:  ./arch_post_install.sh
+# Entry point for a fresh Arch install, run from the checkout. It installs what
+# mise needs, then one bootstrap applies the declared machine.
 
 readonly REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
