@@ -63,8 +63,8 @@ lives. The Mac column is the remaining work; knockon is done.
 - Rotate the work API tokens that the removed `scripts/spam.sh` carried. History
   was rewritten with `git filter-repo` on 2026-12-13, every ref and tag was
   force-pushed, and `gitleaks git` now reports no finding. GitHub keeps the old
-  objects reachable by SHA until it collects them, so the rotation is the fix
-  that does not depend on the host.
+  commits reachable by SHA until it deletes them, so rotation is the fix that
+  works whatever GitHub does.
 - Every other clone still has the old history. The Mac must fetch the rewritten
   refs or clone again before it pushes.
 - `opencode` lives once, from the official installer at `~/.opencode/bin`. The
@@ -74,9 +74,6 @@ lives. The Mac column is the remaining work; knockon is done.
   They act on a disk that is plugged in later, and the format step confirms a
   wipe, so no config can declare them. Both now take restic from
   `[bootstrap.packages]` instead of installing it.
-- `opencode` exists twice: `pacman:opencode` from `[bootstrap.packages]` and the
-  official installer at `~/.opencode/bin`. The service and the shell run the
-  newer official build. Keep one of them.
 - `~/src/agent-skills/README.md` still says the clone must land at `~/.agents`,
   while knockon clones to `~/src/agent-skills`.
 
