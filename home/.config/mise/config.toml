@@ -88,6 +88,9 @@ source = "path:src/agent-skills/skills/autonomous-run"
 [skills.blast-radius]
 source = "path:src/agent-skills/skills/blast-radius"
 
+[skills.browse]
+source = "path:src/agent-skills/skills/browse"
+
 [skills.catch-up]
 source = "path:src/agent-skills/skills/catch-up"
 
@@ -108,6 +111,9 @@ source = "path:src/agent-skills/skills/diagnosing-bugs"
 
 [skills.fallow]
 source = "path:src/agent-skills/skills/fallow"
+
+[skills.firecrawl-local]
+source = "path:src/agent-skills/skills/firecrawl-local"
 
 [skills.fix-pr]
 source = "path:src/agent-skills/skills/fix-pr"
