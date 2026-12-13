@@ -350,9 +350,11 @@ if [[ ! -f /etc/snapper/configs/root ]]; then
   sudo snapper -c root create-config /
 fi
 
-# Snapper prints KEY="value" for a requested key.
+# snapper get-config prints every setting as KEY="value" and takes no key.
+snapper_settings="$(sudo snapper -c root get-config)"
+
 has_value() {
-  [[ "$(sudo snapper -c root get-config "$1")" == *"\"$2\""* ]]
+  grep -qxE "$1[[:space:]]*=[[:space:]]*\"?$2\"?" <<<"$snapper_settings"
 }
 
 for setting in \
