@@ -5,32 +5,29 @@ ginit.vim
 lua/user
 ftplugin
 .luarc.json
-.config/lazygit/state.yml
-.config/lazydocker/state.yml
-.config/pgcli/log
-.config/pgcli/history
-.config/fcitx5/conf/cached_layouts
+home/.config/lazygit/state.yml
+home/.config/lazydocker/state.yml
+home/.config/pgcli/log
+home/.config/pgcli/history
+linux/.config/fcitx5/conf/cached_layouts
 
 # OpenCode notifier state
-.config/opencode/opencode-notifier-state.json
+home/.config/opencode/opencode-notifier-state.json
 
 # OpenCode V2 background service state (contains a local service password)
-.config/opencode/service.json
+home/.config/opencode/service.json
 
 # herdr-generated OpenCode integration (overwritten on herdr update)
-.config/opencode/tui.jsonc
-.config/opencode/herdr-tui-session.js
-.config/opencode/herdr-opencode/
-.config/opencode/plugins/herdr-agent-state.js
+home/.config/opencode/tui.jsonc
+home/.config/opencode/herdr-tui-session.js
+home/.config/opencode/herdr-opencode/
+home/.config/opencode/plugins/herdr-agent-state.js
 
-# Pi runtime state (config lives in .config/pi/agent)
-.config/pi/agent/models-store.json
-.config/pi/agent/safety-guard.json
-.config/pi/agent/logs/
-.config/pi/agent/cache/
-
-# Restic backup password and cache
-.config/restic/
+# Pi runtime state (config lives in home/.config/pi/agent)
+home/.config/pi/agent/models-store.json
+home/.config/pi/agent/safety-guard.json
+home/.config/pi/agent/logs/
+home/.config/pi/agent/cache/
 
 .zsh_sessions
 sessions
@@ -39,7 +36,7 @@ trust.json
 npm
 
 # ntfy publish token for the notification plugin
-.config/opencode/ntfy.json
+home/.config/opencode/ntfy.json
 
 # Local codebase-memory index artifacts
 .codebase-memory/

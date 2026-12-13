@@ -1,0 +1,4 @@
+# Linux host values. auto_env in miserc.toml loads this file on Linux only.
+
+[bootstrap]
+dotfile_groups = ["home", "linux"]

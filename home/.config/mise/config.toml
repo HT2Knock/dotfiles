@@ -4,6 +4,12 @@
 [settings]
 experimental = true
 lockfile = true
+dotfiles.root = "~/dotfiles"
+
+# Each machine applies the shared group plus its OS group. A config.<os>.toml
+# file replaces this list, so it must name every group the machine needs.
+[bootstrap]
+dotfile_groups = ["home"]
 
 [tools]
 neovim = "0.13.0"
@@ -32,3 +38,25 @@ stylua = "latest"
 prettier = "latest"
 shfmt = "latest"
 shellcheck = "latest"
+
+# Deploy one file at a time from each group, and only files in the git index.
+# This replaces GNU Stow and keeps runtime state, such as a node_modules tree,
+# out of the links.
+[dotfile_groups.home]
+root = "home"
+target = "~"
+mode = "symlink-each"
+manifest = "git"
+exclude = ["README.md"]
+
+[dotfile_groups.linux]
+root = "linux"
+target = "~"
+mode = "symlink-each"
+manifest = "git"
+
+[dotfile_groups.macos]
+root = "macos"
+target = "~"
+mode = "symlink-each"
+manifest = "git"

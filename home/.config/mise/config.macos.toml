@@ -1,0 +1,4 @@
+# macOS host values. auto_env in miserc.toml loads this file on macOS only.
+
+[bootstrap]
+dotfile_groups = ["home", "macos"]
