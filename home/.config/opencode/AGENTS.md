@@ -28,7 +28,7 @@
 
 - System packages live in `[bootstrap.packages]` in the machine's
   `home/.config/mise/config.<os>.toml`. Add or remove an entry, then run
-  `mise dot apply` and `mise bootstrap packages apply`.
+  `mise bootstrap packages status` and `mise bootstrap packages apply`.
 - Tools that `[tools]` owns, such as Neovim, the LSP servers, and the formatters,
   do not go in `[bootstrap.packages]`. Add them to `[tools]` and run
   `mise install`.

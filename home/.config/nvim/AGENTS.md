@@ -96,8 +96,7 @@ After a plugin change, run `:packupdate` in Neovim, then commit
 
 ## Style
 
-Format with stylua. `.stylua.toml` sets 160 columns, two spaces, Unix line
-endings, `AutoPreferSingle` quotes, and `call_parentheses = "None"`.
+Format with stylua; `.stylua.toml` holds the settings.
 
 Use `snake_case` for modules, functions, and variables, and
 `SCREAMING_SNAKE_CASE` for constants. Add LuaCATS annotations to LSP configs

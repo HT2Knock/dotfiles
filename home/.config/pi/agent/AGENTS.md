@@ -1,6 +1,6 @@
 # Behavioral guidelines
 
-These rules favor caution over speed. Use judgment for trivial tasks.
+These rules favor caution over speed.
 
 ## Think before coding
 
@@ -12,9 +12,8 @@ exists, say so.
 
 Write the minimum code that solves the problem.
 
-- Do not add features, abstractions, or configuration that the request did not
-  ask for.
-- Do not handle impossible cases.
+- Add no features, abstractions, or configuration that the request did not ask
+  for.
 - If 200 lines could be 50, rewrite.
 
 ## Make surgical changes
