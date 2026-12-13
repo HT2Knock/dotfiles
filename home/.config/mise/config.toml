@@ -40,6 +40,8 @@ prettier = "latest"
 shfmt = "latest"
 shellcheck = "latest"
 fnox = "latest"
+"github:omar16100/atlassian-cli" = "latest"
+"github:grafana/gcx" = "latest"
 age = "latest"
 gitleaks = "latest"
 

@@ -70,6 +70,39 @@ checksum_source = "mise-versions"
 url = "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-darwin_arm64.tar.gz"
 url_api = "https://api.github.com/repos/junegunn/fzf/releases/assets/720590797"
 
+[[tools."github:grafana/gcx"]]
+version = "1.10.0"
+backend = "github:grafana/gcx"
+specifiers = ["latest"]
+
+[tools."github:grafana/gcx"."platforms.linux-x64"]
+checksum = "sha256:6d2732e6577a12b24bddb4509365dd67039a2a767e5c5e50eb4e915e4ad193da"
+url = "https://github.com/grafana/gcx/releases/download/v1.10.0/gcx_1.10.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/gcx/releases/assets/845204944"
+provenance = "github-attestations"
+
+[tools."github:grafana/gcx"."platforms.macos-arm64"]
+checksum = "sha256:79e3d324ab862c7c18b32af141216cabce052c051b59d3b383b4c5dea1048e2b"
+url = "https://github.com/grafana/gcx/releases/download/v1.10.0/gcx_1.10.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/gcx/releases/assets/845205135"
+provenance = "github-attestations"
+
+[[tools."github:omar16100/atlassian-cli"]]
+version = "0.15.0"
+backend = "github:omar16100/atlassian-cli"
+specifiers = ["latest"]
+
+[tools."github:omar16100/atlassian-cli"."platforms.linux-x64"]
+checksum = "sha256:c7db058c585151c4e0d734d2a6970d6273e16d96d84c0d5fb84dda7a49d4f459"
+url = "https://github.com/omar16100/atlassian-cli/releases/download/v0.15.0/atlassian-cli-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/omar16100/atlassian-cli/releases/assets/863564885"
+
+[tools."github:omar16100/atlassian-cli"."platforms.macos-arm64"]
+checksum = "sha256:05927c7a4946a49bae439d7d186b4ac250223928e4db5fdf07ac81d5e8df3e12"
+checksum_source = "mise-versions"
+url = "https://github.com/omar16100/atlassian-cli/releases/download/v0.15.0/atlassian-cli-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/omar16100/atlassian-cli/releases/assets/863564863"
+
 [[tools.gitleaks]]
 version = "8.30.1"
 backend = "aqua:gitleaks/gitleaks"
