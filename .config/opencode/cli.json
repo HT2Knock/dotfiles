@@ -20,7 +20,7 @@
     "markdown": "rendered",
     "permissions": "autoaccept",
     "grouping": "auto",
-    "verbosity": "high"
+    "verbosity": "medium"
   },
   "tabs": {
     "layout": "horizontal",

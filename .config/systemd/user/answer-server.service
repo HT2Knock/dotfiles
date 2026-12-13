@@ -5,6 +5,7 @@ After=network-online.target
 [Service]
 ExecStart=/usr/bin/python3 %h/JT-notes/scripts/answer-server.py
 Environment=NOTES_DIR=%h/JT-notes
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=always
 RestartSec=3
 
