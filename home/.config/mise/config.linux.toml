@@ -378,4 +378,6 @@ if ! grep -q '\.snapshots' /etc/updatedb.conf; then
     printf 'PRUNENAMES = ".snapshots"\n' | sudo tee -a /etc/updatedb.conf >/dev/null
   fi
 fi
+
+printf '[bootstrap] snapper settings checked, plocate prune list checked\n'
 '''
