@@ -49,12 +49,26 @@ mise lock -p linux-x64,macos-arm64
 - `[tools]` owns the toolchain: Neovim, the language servers, the formatters,
   and the CLI tools.
 - `[bootstrap.packages]` owns the rest: `pacman:` and `aur:` on Linux, `brew:`
-  and `brew-cask:` on macOS.
+  and `brew-cask:` on macOS. After an edit, run
+  `mise bootstrap packages status`, then `mise bootstrap packages apply`.
 - Commit `mise.lock`; it must cover `linux-x64` and `macos-arm64`.
 - Secrets live in `fnox`: the encrypted value in
   `home/.config/fnox/config.toml`, the age identity at
   `~/.config/age/keys.txt` with mode `0600`. A service reads its environment
   through `fnox exec`.
+
+## Linux packages
+
+- Run package commands one at a time. A second pacman process fails on the
+  database lock.
+- The agent shell has no TTY. Pass `--noconfirm` to paru, so pacman
+  confirmation prompts do not block.
+- Use `paru -Syu` for an upgrade. `paru -Sy` or `pacman -Sy` alone starts a
+  partial upgrade, which breaks an Arch system.
+- Set the shell timeout to at least 1800000 ms for `paru` and `makepkg`. The
+  password dialog and a build take longer than the 120 s default.
+- The paru elevation path is `/usr/local/bin/sudo-gui`. Read the password
+  dialog before you approve it.
 
 ## Verification by change type
 

@@ -85,17 +85,18 @@ lives. Both machines run `main`. The design and the phase list are in
   source. 35 shared skills link into `~/.agents/skills` and
   `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 35 include the
   `fnox` skill that the fnox tool ships; the config declares 34.
-- opencode 2.5.1 from the `anomalyco/tap/opencode-v2` formula: 5 MCP servers and
-  7 plugins load. The macOS-only entries live in
+- opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
+  and 7 plugins load. The macOS-only entries live in
   `macos/.config/opencode/opencode.json`.
+- `packages/user-tools.txt` owns opencode and browse on both machines. The Mac
+  no longer runs the tap formula.
 - AeroSpace, the macOS Ghostty values, and `zshenv-local`/`zsh-local` deploy
   from the `macos` group.
-- Phase 1: `config.macos.toml` declares 223 Homebrew packages, 203 formulae and
+- Phase 1: `config.macos.toml` declares 221 Homebrew packages, 201 formulae and
   20 casks, and 5 tap URLs. `mise bootstrap packages status --missing` exits 0
   and `apply --dry-run` prints no install command. The `[tools]` owners are not
-  declared twice. The Mac runs opencode from `anomalyco/tap/opencode-v2`, so
-  that formula is declared. `sbx` and `neru` stay with Homebrew: their tap casks
-  use DSL that mise does not implement, so status reported an error.
+  declared twice. `sbx` and `neru` stay with Homebrew: their tap casks use DSL
+  that mise does not implement, so status reported an error.
 - Phase 1 leftovers, on purpose: 6 of the 11 installed taps are not declared
   (`docker/tap`, `goreleaser/tap`, `iina/mpv-iina`, `omar16100/atlassian-cli`,
   `rtk-ai/tap`, `y3owk1n/tap`), because no declared package needs them and mise
@@ -124,8 +125,6 @@ lives. Both machines run `main`. The design and the phase list are in
   `plannotator`, and others) that no declaration owns.
 - `verify-on-mac` and `wip-handoff` need a host argument instead of a hardcoded
   hostname.
-- `packages/user-tools.txt` still names `official:opencode`, while the Mac runs
-  the tap formula. One of the two owners must go.
 - `/Applications` holds apps that no declaration owns: Office (Excel, Word,
   PowerPoint, OneNote), OneDrive, Windows App, Rex, Vikey, and NinjaRMMAgent.
   Phase 1 step 5 gives `macos-app:` as the owner, but each entry needs a URL and
