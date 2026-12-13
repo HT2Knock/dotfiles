@@ -66,3 +66,88 @@ root = "macos"
 target = "~"
 mode = "symlink-each"
 manifest = "git"
+
+# Agent skills. The personal set lives in a clone at ~/src/agent-skills; mise
+# links each one into the two directories the agents read.
+[settings.skills]
+global_dirs = [".agents/skills", ".config/opencode/skills"]
+auto_sync = true
+prune = true
+
+[skills.atlassian-cli]
+source = "path:src/agent-skills/skills/atlassian-cli"
+
+[skills.autonomous-run]
+source = "path:src/agent-skills/skills/autonomous-run"
+
+[skills.blast-radius]
+source = "path:src/agent-skills/skills/blast-radius"
+
+[skills.catch-up]
+source = "path:src/agent-skills/skills/catch-up"
+
+[skills.code-review]
+source = "path:src/agent-skills/skills/code-review"
+
+[skills.codebase-design]
+source = "path:src/agent-skills/skills/codebase-design"
+
+[skills.create-verification-skill]
+source = "path:src/agent-skills/skills/create-verification-skill"
+
+[skills.diagnosing-bugs]
+source = "path:src/agent-skills/skills/diagnosing-bugs"
+
+[skills.fix-pr]
+source = "path:src/agent-skills/skills/fix-pr"
+
+[skills.gcx]
+source = "path:src/agent-skills/skills/gcx"
+
+[skills.grilling]
+source = "path:src/agent-skills/skills/grilling"
+
+[skills.handoff]
+source = "path:src/agent-skills/skills/handoff"
+
+[skills.no-comments]
+source = "path:src/agent-skills/skills/no-comments"
+
+[skills.pr]
+source = "path:src/agent-skills/skills/pr"
+
+[skills.prototype]
+source = "path:src/agent-skills/skills/prototype"
+
+[skills.research]
+source = "path:src/agent-skills/skills/research"
+
+[skills.retro]
+source = "path:src/agent-skills/skills/retro"
+
+[skills.rex]
+source = "path:src/agent-skills/skills/rex"
+
+[skills.security-audit]
+source = "path:src/agent-skills/skills/security-audit"
+
+[skills.show-me-your-work]
+source = "path:src/agent-skills/skills/show-me-your-work"
+
+[skills.technical-writing]
+source = "path:src/agent-skills/skills/technical-writing"
+
+[skills.to-tickets]
+source = "path:src/agent-skills/skills/to-tickets"
+
+[skills.unslop]
+source = "path:src/agent-skills/skills/unslop"
+
+[skills.why]
+source = "path:src/agent-skills/skills/why"
+
+[skills.wip-handoff]
+source = "path:src/agent-skills/skills/wip-handoff"
+
+[skills.writing-for-agents]
+source = "path:src/agent-skills/skills/writing-for-agents"
