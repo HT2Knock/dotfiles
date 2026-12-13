@@ -231,6 +231,7 @@ check neovim nvim --version
 check neovim-load nvim --headless -c qa
 check stylua stylua --check "$HOME/dotfiles/home/.config/nvim"
 check shellcheck shellcheck -S error "$HOME/dotfiles"/scripts/*.sh
+check comments bash -c 'cd "$HOME/dotfiles" && scripts/comment-count.sh'
 check fnox fnox check
 check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
 

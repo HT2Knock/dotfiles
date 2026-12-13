@@ -175,6 +175,9 @@ log() {
 - Stage explicit paths: `git add <path1> <path2>`.
 - Run `git status` before each commit and confirm that only your files are staged.
 - Keep one logical change per commit, with a short message.
+- Run `scripts/comment-count.sh` before a commit. It fails when the comment count
+  rises. Raise `.comment-ratchet` with `--write` only when the new comment holds
+  a reason, and say why in the commit message.
 
 ## Plugins
 
