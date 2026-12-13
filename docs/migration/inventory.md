@@ -77,34 +77,47 @@ lives. Both machines run `main`. The design and the phase list are in
 
 ## Mac, done
 
-- Fresh clone of `main` at `~/dotfiles`; the old stow clone is at
-  `~/dotfiles.pre-mise`. Groups: `home` (87 links) and `macos` (5 links).
+- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (86 links) and `macos`
+  (5 links).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
-  source. 33 skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`.
-- opencode 2.5.1: 5 MCP servers and 7 plugins load. The macOS-only entries live
-  in `macos/.config/opencode/opencode.json`.
+  source. 35 shared skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 35 include the
+  `fnox` skill that the fnox tool ships; the config declares 34.
+- opencode 2.5.1 from the `anomalyco/tap/opencode-v2` formula: 5 MCP servers and
+  7 plugins load. The macOS-only entries live in
+  `macos/.config/opencode/opencode.json`.
 - AeroSpace, the macOS Ghostty values, and `zshenv-local`/`zsh-local` deploy
   from the `macos` group.
+- Phase 1: `config.macos.toml` declares 223 Homebrew packages, 203 formulae and
+  20 casks, and 7 tap URLs. `mise bootstrap packages status --missing` exits 0
+  and `apply --dry-run` prints no install command. The `[tools]` owners are not
+  declared twice, and the duplicate `opencode-v2` counts once, as the formula
+  the Mac runs. `sbx` and `neru` stay with Homebrew: their tap casks use DSL
+  that mise does not implement, so status reported an error.
+- Phase 2: `browse` and `firecrawl-local` live in `~/src/agent-skills` at
+  `117a9c8`; `m365-connector` and `teams-browser` live in a local-only git
+  repository at `~/src/work-skills`. `~/.config/mise/config.work.toml` declares
+  the two work skills, and `~/.config/mise/miserc.local.toml` selects the
+  `work` environment. Both are host files, never committed. The old
+  `browser` skill is deleted from the repository.
+- Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
+  identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
+  returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`
+  from the store, so one value serves both machines. The Mac held a different
+  value before this and no copy of it remains.
+- Phase 4: `~/dotfiles.pre-mise` and
+  `~/dotfiles-backup-20261213-233858.tgz` are deleted; `~/dotfiles` is the only
+  clone. The old clone's tree matched `main` except for the handoff plugin
+  patch, which `main` already carries.
 - `mise run doctor` passes.
 
 ## Mac, open
 
-Phases 1 to 4 of `docs/migration/design.md` are the remaining work:
+- `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
+  `plannotator`, and others) that no declaration owns.
+- `verify-on-mac` and `wip-handoff` need a host argument instead of a hardcoded
+  hostname.
+- `packages/user-tools.txt` still names `official:opencode`, while the Mac runs
+  the tap formula. One of the two owners must go.
 
-- Phase 1: `[bootstrap.packages]` for brew formulae and casks in
-  `config.macos.toml`. Nothing is declared today, so `mise bootstrap` skips the
-  packages section on the Mac. 212 formulae, 22 casks, 11 taps.
-- Phase 2: the four dotfiles-local skills (`browse`, `firecrawl-local`,
-  `m365-connector`, `teams-browser`) live only in `~/dotfiles.pre-mise`.
-  `browse` and `firecrawl-local` are shared and go to `~/src/agent-skills`;
-  `m365-connector` and `teams-browser` are work only and go to
-  `~/src/work-skills` with a host-only `config.work.toml`.
-- Phase 3: `~/.config/age/keys.txt` is absent, so `fnox` cannot decrypt the
-  secret values on the Mac. Copy the identity from knockon at mode `0600`.
-- Phase 4: delete `~/dotfiles.pre-mise` and the backup tarball after doctor
-  passes.
-- Later: `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
-  `plannotator`, and others) that no declaration owns; `verify-on-mac` and
-  `wip-handoff` need a host argument instead of a hardcoded hostname.

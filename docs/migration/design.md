@@ -157,7 +157,7 @@ source = "path:src/agent-skills/skills/handoff"
 
 Each phase ends with a check and a commit. A failed check stops the phase.
 
-### Phase 1: macOS packages (open)
+### Phase 1: macOS packages (done)
 
 1. Inventory on the Mac: `brew list --formula`, `brew list --cask`, `brew tap`.
 2. Map each entry to `[bootstrap.packages]`: `brew:<name>`,
@@ -168,11 +168,13 @@ Each phase ends with a check and a commit. A failed check stops the phase.
 4. Check: `mise bootstrap packages status` reports no missing package on the Mac,
    and `mise bootstrap packages apply --dry-run` prints no install command.
 5. Code that needs no cask goes to `[bootstrap.packages."macos-app:<name>"]`.
+6. A tap cask whose definition uses a feature mise does not implement keeps
+   Homebrew as its owner and is not declared; the inventory records it.
 
 Rollback: revert the commit. Packages installed by a mistake stay installed;
 `brew uninstall` is a manual step.
 
-### Phase 2: the last four skills (open)
+### Phase 2: the last four skills (done)
 
 1. Add `browse` to `~/src/agent-skills/skills/browse`: merge the Mac's version
    with the repository's `browser` skill, and remove the knockon-only wording.
@@ -183,22 +185,24 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
    The file is host only.
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
-5. Check: `mise skills ls` lists 34 shared skills and 2 work skills on the Mac,
-   and 34 on knockon; `ls ~/.agents/skills` matches.
+5. Check: `mise skills ls` lists the shared set and 2 work skills on the Mac, and
+   the same shared set on knockon; `ls ~/.agents/skills` matches. The set has 35
+   entries: the 34 declared here plus the `fnox` skill that fnox ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
 
-### Phase 3: secrets on the Mac (open)
+### Phase 3: secrets on the Mac (done)
 
 1. Copy the age identity to the Mac: `~/.config/age/keys.txt`, mode `0600`.
 2. Check: `fnox check` passes, `fnox get <name>` returns a value, and
    `fnox export --format shell` lists every declared key on both machines.
 3. Declare the first file secret with `mode = "fnox"` where a program needs a
-   file rather than the environment; `ntfy.json` is the first candidate.
+   file rather than the environment; `ntfy.json` is the first candidate. fnox
+   keys a stored file by its target path, so one value serves every machine.
 
 Rollback: remove the identity from the Mac. No repository change is involved.
 
-### Phase 4: remove the old Mac clone (open)
+### Phase 4: remove the old Mac clone (done)
 
 1. Confirm the new tree passes `mise run doctor` and opencode loads its servers.
 2. Delete `~/dotfiles.pre-mise` and `~/dotfiles-backup-*.tgz` on the Mac.
