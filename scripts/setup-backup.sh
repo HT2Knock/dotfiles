@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# Prepare the backup disk for scripts/backup.sh.
+#
+# mise owns the packages: restic comes from [bootstrap.packages]. This script
+# does the disk work, which the config cannot declare because the mount point
+# and the owner depend on the disk that is plugged in. Run it once per disk,
+# after scripts/format-backup-disk.sh.
 set -euo pipefail
 
 readonly MOUNT_POINT="/mnt/work"
@@ -11,8 +17,10 @@ if [[ $EUID -ne 0 ]]; then
 	exit 1
 fi
 
-log "Installing restic"
-pacman -S --needed --noconfirm restic
+if ! command -v restic >/dev/null 2>&1; then
+	echo "restic is missing. Run: mise bootstrap packages apply" >&2
+	exit 1
+fi
 
 if ! grep -q "[[:space:]]${MOUNT_POINT}[[:space:]]" /etc/fstab; then
 	echo "No fstab entry for $MOUNT_POINT. Run scripts/format-backup-disk.sh first." >&2
