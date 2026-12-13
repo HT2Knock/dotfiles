@@ -35,6 +35,7 @@ dotfile_groups = ["home", "macos"]
 "brew:act" = "latest"
 "brew:ada-url" = "latest"
 "brew:agent-browser" = "latest"
+"brew:anomalyco/tap/opencode-v2" = "latest"
 "brew:aom" = "latest"
 "brew:atuin" = "latest"
 "brew:aws-c-auth" = "latest"
