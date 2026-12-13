@@ -1,0 +1,246 @@
+# Design: one dotfiles repository for every machine
+
+This document is the design of record for the dotfiles migration. It states what
+owns what, why the boundaries sit where they do, and the phases that finish the
+work. `docs/migration/inventory.md` keeps the per-machine state.
+
+## Goal
+
+One repository, one branch, one command per machine:
+
+```bash
+mise bootstrap          # packages, files, services, dotfiles, tools
+mise run doctor         # one line per area, non-zero on drift
+```
+
+Both machines must reach the same result from the same commit. A machine that
+differs must show it in `mise bootstrap status`, not in an undocumented edit.
+
+Success looks like this:
+
+- `mise run doctor` passes on knockon and on the Mac.
+- `mise dot diff` reports no difference on either machine.
+- The clone is not needed outside `~/dotfiles`; no file is hand-copied.
+- No secret and no work value is in the repository or its history.
+- The Mac can be returned: deleting its local work files leaves a personal setup.
+
+## Principles
+
+1. **The machine is declared, not scripted.** A value that a machine needs goes
+   in a config file that `mise bootstrap` reads, not in a setup script. Scripts
+   stay for the steps a config cannot declare: a confirmed disk wipe, an
+   interactive installer, a root step that has no section.
+2. **The OS is a group, not a branch.** Shared files live in `home/`, and each OS
+   group adds or replaces only the files that differ. One branch keeps the two
+   machines honest; two branches hide drift, as `mac-dotfile` proved.
+3. **Work is a layer, not a fork.** Work skills, work MCP servers, and work
+   identities are local files selected on the work machine. Quitting the job
+   deletes files; it does not rewrite history.
+4. **Secrets have one store.** `fnox` holds every value, encrypted to an age
+   identity. The repository holds the encrypted file; `mode = "fnox"` writes a
+   secret file to its target. No secret lives in a shell file, a config file, or
+   a git object.
+5. **Runtime state stays out of the repository.** A file that an application
+   writes lives in `~/.config`, never in `~/dotfiles`. The repository is
+   deployed as links, so an application that writes through a link writes into
+   the repository; those files are declared with `copy` instead.
+6. **The check is the contract.** Every phase ends with a command whose exit code
+   decides. A phase that cannot be checked does not ship.
+
+## Ownership
+
+| Item | Owner | Mechanism | Where the value lives |
+| --- | --- | --- | --- |
+| Toolchain: Neovim, LSP servers, formatters, fzf, rg, lazygit, age, gitleaks, fnox, go, node | mise | `[tools]` + `mise.lock` | `home/.config/mise/config.toml` |
+| System packages | mise bootstrap | `[bootstrap.packages]` with `pacman:`, `aur:`, `brew:`, `brew-cask:` | `config.linux.toml`, `config.macos.toml` |
+| System services | mise bootstrap | `[bootstrap.services]`, `[bootstrap.linux.systemd]`, `[bootstrap.macos]` | the OS config file |
+| Root steps with no section | mise tasks | `[tasks.bootstrap]` | `home/.config/mise/config.toml` |
+| Dotfiles | mise dot | `symlink-each` per group, `symlink` for a directory, `copy` for a rewritten file, `fnox` for a secret file | `home/`, `linux/`, `macos/` |
+| Agent skills, shared | mise skills | `[skills]` from `~/src/agent-skills` | `home/.config/mise/config.toml` |
+| Agent skills, work only | mise skills | a second `[skills]` set in a host-only file | `~/.config/mise/config.work.toml` on the Mac |
+| Secrets | fnox | age provider, one identity per machine | `home/.config/fnox/config.toml` (encrypted), `~/.config/age/keys.txt` (host only) |
+| Host-only values | mise | `config.local.toml`, never committed | `~/.config/mise/config.local.toml` |
+| Programs with an interactive installer | shell script | `scripts/install-user-tools.sh` | `packages/user-tools.txt`: `opencode`, `browse` |
+
+A tool has exactly one owner. A tool that mise installs is not in
+`[bootstrap.packages]`, and a package that the OS ships is not in `[tools]`.
+
+## Layout
+
+```text
+home/          deploys to ~ on every machine
+  .config/nvim            symlinked as one directory (Neovim writes a lockfile)
+  .config/opencode        symlink-each, opencode.jsonc shared
+  .config/zsh             symlink-each, shared shell files
+  .config/mise            config.toml, miserc.toml, mise.lock, OS and group files
+  .zshenv                 PATH for the mise shims, then zshenv-local
+linux/         deploys to ~ on Linux only
+  .config/hypr, .config/waybar, ...   the desktop
+  .config/zsh/zsh-local               ss, pacman, systemctl aliases
+  .config/opencode/opencode.json      absolute paths for this host
+macos/         deploys to ~ on macOS only
+  .config/aerospace, .config/neru/scripts, ...
+  .config/zsh/zsh-local, zshenv-local
+  .config/opencode/opencode.json      absolute paths, REA server
+  Library/Application Support/com.mitchellh.ghostty/config
+```
+
+`config.macos.toml` and `config.linux.toml` replace `[bootstrap]
+dotfile_groups`, so each OS names every group it needs:
+
+```toml
+# config.macos.toml
+[bootstrap]
+dotfile_groups = ["home", "macos"]
+```
+
+## Decisions
+
+| Decision | Reason | Rejected alternative |
+| --- | --- | --- |
+| One branch, OS groups | `mac-dotfile` drifted from `main` in both directions; 574 commits of divergence hid 17 nvim files and 7 opencode commits | A branch per machine, or one branch with a rule to sync |
+| `home`/`linux`/`macos` groups, `manifest = "git"` | Only indexed files deploy, so a new file needs `git add` and runtime state never leaks in | Stow with a `.stow-local-ignore` |
+| `[tools]` owns the toolchain | Same versions on both platforms, no sudo, one lockfile | Homebrew on both, Mason, `pacman` on Linux |
+| `mise bootstrap` owns packages and services | Declared, checkable, and `status` shows drift | `arch_post_install.sh` and `mac_setup.sh` doing the work |
+| Absent runtime state | The repository stays clean, gitleaks passes, and an app cannot write into git | Ignoring the files in `.gitignore` and living with them in the tree |
+| Absolute-path entries in a per-OS `opencode.json` | opencode loads `opencode.json` before `opencode.jsonc` and merges them, so the shared file stays portable | One file with per-host paths, or templates (kept as the fallback) |
+| Shared skills from `~/src/agent-skills` | Both machines already agree on the commit; drift came from `~/.agents` being a second clone | Per-machine skill copies |
+| Work skills in `~/src/work-skills` | Work content is a layer, and quitting must mean deleting files | Keeping them in the dotfiles repository or on a branch |
+| Secrets in `fnox` with one age identity per machine | The user's stated pain is secrets scattered across machines | Plain `.env` files, Keychain-only, or a secret per machine |
+| Comment ratchet covers every tracked file | The mise config holds the machine decisions, so comments there matter | Counting only code files |
+
+## Skill model
+
+`mise skills` links each declared skill into the directories that agents read:
+
+```toml
+[settings.skills]
+global_dirs = [".agents/skills", ".config/opencode/skills"]
+auto_sync = true
+prune = true
+
+[skills.handoff]
+source = "path:src/agent-skills/skills/handoff"
+```
+
+- Shared skills: 32 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 32.
+- `browse` and `firecrawl-local` are global: they drive the browser and a local
+  crawler on both machines, and move to `~/src/agent-skills`.
+- `m365-connector` and `teams-browser` are work only: they drive the work
+  Microsoft account. They live in `~/src/work-skills`, with a `[skills]` entry
+  in `~/.config/mise/config.work.toml` on the Mac. That file is host only.
+- `prune = true` removes a link that is no longer declared. It never removes a
+  real directory, so a first sync on a machine that still holds plain skill
+  directories leaves them alone; move them to the source first.
+
+## Secret model
+
+- `home/.config/fnox/config.toml` holds the encrypted values, committed.
+- `~/.config/age/keys.txt` is the identity, mode `0600`, one copy per machine and
+  never in the repository.
+- A secret that must exist as a file is declared with `mode = "fnox"`:
+
+  ```toml
+  [dotfiles]
+  "~/.config/opencode/ntfy.json" = { mode = "fnox" }
+  ```
+
+  `mise dot apply` writes it from the fnox store at mode `0600`. The content is
+  never in the repository.
+- A program that needs secrets in its environment starts through `fnox exec`,
+  as `linux/.config/systemd/user/opencode.service` does.
+- An interactive shell loads the values once per shell, as `.zshrc` does, only
+  when `fnox` exists.
+
+## Migration phases
+
+Each phase ends with a check and a commit. A failed check stops the phase.
+
+### Phase 1: macOS packages (open)
+
+1. Inventory on the Mac: `brew list --formula`, `brew list --cask`, `brew tap`.
+2. Map each entry to `[bootstrap.packages]`: `brew:<name>`,
+   `brew-cask:<name>`, `brew:<tap>/<name>` for a third-party tap. A tool that
+   `[tools]` owns is dropped from the list, not declared twice.
+3. Write the list in `home/.config/mise/config.macos.toml` with the taps under
+   `[bootstrap.brew.taps]`.
+4. Check: `mise bootstrap packages status` reports no missing package on the Mac,
+   and `mise bootstrap packages apply --dry-run` prints no install command.
+5. Code that needs no cask goes to `[bootstrap.packages."macos-app:<name>"]`.
+
+Rollback: revert the commit. Packages installed by a mistake stay installed;
+`brew uninstall` is a manual step.
+
+### Phase 2: the last four skills (open)
+
+1. Add `browse` to `~/src/agent-skills/skills/browse`: merge the Mac's version
+   with the repository's `browser` skill, and remove the knockon-only wording.
+   `browse`, `firecrawl-local`: shared, in `agent-skills`.
+2. Create `~/src/work-skills` (private) with `m365-connector` and
+   `teams-browser`.
+3. Add `config.work.toml` on the Mac with a `[skills]` entry for each work skill.
+   The file is host only.
+4. Delete `home/.config/opencode/skills/browser` from the repository, then
+   `mise skills sync --global`.
+5. Check: `mise skills ls` lists 34 shared skills and 2 work skills on the Mac,
+   and 34 on knockon; `ls ~/.agents/skills` matches.
+
+Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
+
+### Phase 3: secrets on the Mac (open)
+
+1. Copy the age identity to the Mac: `~/.config/age/keys.txt`, mode `0600`.
+2. Check: `fnox check` passes, `fnox get <name>` returns a value, and
+   `fnox export --format shell` lists every declared key on both machines.
+3. Declare the first file secret with `mode = "fnox"` where a program needs a
+   file rather than the environment; `ntfy.json` is the first candidate.
+
+Rollback: remove the identity from the Mac. No repository change is involved.
+
+### Phase 4: remove the old Mac clone (open)
+
+1. Confirm the new tree passes `mise run doctor` and opencode loads its servers.
+2. Delete `~/dotfiles.pre-mise` and `~/dotfiles-backup-*.tgz` on the Mac.
+3. Check: `mise run doctor` still passes and `~/dotfiles` is the only clone.
+
+Rollback: the repository is on origin, so a clone restores the tree. Files that
+were only in the old clone are gone after this phase; the list is in the
+inventory.
+
+### Phase 5: macOS defaults, launchd, and the remote check (later)
+
+- `[bootstrap.macos]` for `defaults write` values, `mise bootstrap macos
+  launchd-daemons` for a daemon.
+- `[bootstrap.remote.hosts.macbook]` and `mise bootstrap remote status`, after
+  the user agrees: it touches the work laptop.
+
+### Phase 6: verify and hand off between machines (later)
+
+- Rename `verify-on-mac` to a skill that takes a host argument; the tailnet
+  already has the host name.
+- Make `wip-handoff` deterministic: a zip export of the work tree, with no
+  machine name in the body.
+
+## Host path rule
+
+A config file with an absolute path that differs per machine has three options,
+in this order:
+
+1. `~`-relative and bare commands, when the tool expands them.
+2. A per-OS file in the group (`linux/.config/opencode/opencode.json`).
+3. `mode = "template"` with a variable from `config.local.toml`.
+
+The current choice is 2. A host-only value that is not an OS difference goes to
+`config.local.toml` or `mode = "template"`.
+
+## Open questions
+
+1. Does `[tools]` need a second Neovim (0.14 nightly) on the Mac for libghostty?
+   The grill accepted "0.13 daily, 0.14 side by side on the Mac"; nothing is
+   declared yet.
+2. Should `browse` replace `browser` everywhere, including the project skills in
+   the work repositories?
+3. Which of `~/.local/bin` belongs in `[tools]`, in a cask, or in
+   `install-user-tools.sh`? The inventory lists `browse`, `rea`, `teams`,
+   `plannotator`, and others.

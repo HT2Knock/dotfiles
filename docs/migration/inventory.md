@@ -1,8 +1,8 @@
 # Migration inventory
 
 What each machine needs from the mise migration, and where every item now
-lives. Both machines run `main`; the open work is the macOS package list, the
-last four skills, and the age identity on the Mac.
+lives. Both machines run `main`. The design and the phase list are in
+`docs/migration/design.md`; this file records the state per machine.
 
 ## Sources
 
@@ -91,18 +91,20 @@ last four skills, and the age identity on the Mac.
 
 ## Mac, open
 
-- Declare `[bootstrap.packages]` for brew formulae and casks in
+Phases 1 to 4 of `docs/migration/design.md` are the remaining work:
+
+- Phase 1: `[bootstrap.packages]` for brew formulae and casks in
   `config.macos.toml`. Nothing is declared today, so `mise bootstrap` skips the
-  packages section on the Mac.
-- The four dotfiles-local skills (`browse`, `firecrawl-local`,
-  `m365-connector`, `teams-browser`) live only in `~/dotfiles.pre-mise`. The
-  first two belong in `~/src/agent-skills`; the last two need a private work
-  source.
-- `~/.config/age/keys.txt` is absent, so `fnox` cannot decrypt the secret values
-  on the Mac.
-- The repository's `browser` skill carries knockon wording and should merge into
-  the shared `browse` skill.
-- `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
-  `plannotator`, and others) that no declaration owns.
-- `verify-on-mac` and `wip-handoff` need a host argument instead of a
-  hardcoded hostname.
+  packages section on the Mac. 212 formulae, 22 casks, 11 taps.
+- Phase 2: the four dotfiles-local skills (`browse`, `firecrawl-local`,
+  `m365-connector`, `teams-browser`) live only in `~/dotfiles.pre-mise`.
+  `browse` and `firecrawl-local` are shared and go to `~/src/agent-skills`;
+  `m365-connector` and `teams-browser` are work only and go to
+  `~/src/work-skills` with a host-only `config.work.toml`.
+- Phase 3: `~/.config/age/keys.txt` is absent, so `fnox` cannot decrypt the
+  secret values on the Mac. Copy the identity from knockon at mode `0600`.
+- Phase 4: delete `~/dotfiles.pre-mise` and the backup tarball after doctor
+  passes.
+- Later: `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
+  `plannotator`, and others) that no declaration owns; `verify-on-mac` and
+  `wip-handoff` need a host argument instead of a hardcoded hostname.
