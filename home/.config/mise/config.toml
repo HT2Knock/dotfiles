@@ -53,12 +53,15 @@ root = "home"
 target = "~"
 mode = "symlink-each"
 manifest = "git"
-exclude = ["README.md", ".config/nvim"]
+exclude = ["README.md", ".config/nvim", ".config/opencode/cli.json"]
 
 # The Neovim config directory links as one tree, because Neovim writes its own
 # files there: nvim-pack-lock.json and the spell additions.
+# OpenCode rewrites cli.json whenever it saves a setting, which breaks a link,
+# so mise copies it. `mise dot add` sends an edited file back to the repository.
 [dotfiles]
 "~/.config/nvim" = { source = "~/dotfiles/home/.config/nvim", mode = "symlink" }
+"~/.config/opencode/cli.json" = { source = "~/dotfiles/home/.config/opencode/cli.json", mode = "copy" }
 
 [dotfile_groups.linux]
 root = "linux"
