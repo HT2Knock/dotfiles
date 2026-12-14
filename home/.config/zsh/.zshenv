@@ -7,5 +7,7 @@ for dir in "$HOME/.local/share/mise/shims"; do
   esac
 done
 
+export NOTES_DIR="$HOME/JT-notes"
+
 # Secrets come from fnox: the service uses `fnox exec` and an interactive
 # shell loads them in .zshrc. Nothing plaintext is sourced here.

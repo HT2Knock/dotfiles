@@ -21,6 +21,7 @@ export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_DATA_HOME="$HOME/.local/share"
 
 export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
+export NOTES_DIR="$HOME/JT-notes"
 
 # Mise owns the shared toolchain. The shims come first so that a login shell,
 # a script and an editor all resolve the same nvim, LSP servers and formatters.

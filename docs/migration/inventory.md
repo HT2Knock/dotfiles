@@ -139,8 +139,8 @@ lives. Both machines run `main`. The design and the phase list are in
   longer used.
 - Notes: `~/JT-notes` on both machines. The Mac clone moved from
   `~/Documents/T2Knock/JT-notes`, and the Obsidian vault entry follows it.
-  `lua/config/notes.lua` holds the path once, and `plugins/obsidian.lua` reads
-  it, so the obsidian workspace and the `harper-ls` gate agree.
+  `NOTES_DIR` in `.zshenv` holds the path once, and `lua/config/notes.lua` reads
+  it with a fallback, so the obsidian workspace and the `harper-ls` gate agree.
 - `mise run doctor` passes.
 
 ## Mac, open

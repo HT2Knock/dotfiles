@@ -123,7 +123,7 @@ dotfile_groups = ["home", "macos"]
 | Comment ratchet covers every tracked file | The mise config holds the machine decisions, so comments there matter | Counting only code files |
 | Only Rex declared as a macOS app | The other apps are updated by the App Store, their vendor, or the work MDM; declaring them would fight that owner | Declaring every app in `/Applications` |
 | Rex pinned to a snapshot build | The vendor ships beta snapshots on an appcast, and mise needs a URL and a sha256; the pin records the exact build | Following the appcast, which mise cannot read |
-| `~/JT-notes` on both machines | The configured path existed on neither; one path serves Neovim, the `harper-ls` gate, and the opencode reference | A host variable for a clone that can sit at one path |
+| `~/JT-notes` on both machines | The configured path existed on neither; `NOTES_DIR` in `.zshenv` sets one path for the shell, Neovim, and the opencode reference | A host-specific path per tool |
 | `[tasks.doctor-remote]` instead of `[bootstrap.remote]` | The remote runner sends a project directory; this repository is a global config deployed by symlink | Duplicating the OS selection in a project file |
 
 ## Skill model
@@ -260,8 +260,9 @@ inventory.
 - `~/.local/bin`: `rea` is `npm:rea-agents` and `opentunnel` is
   `cargo:opentunnel-cli`, both in `[tools]`; `browse` uses its official
   installer; `teams` points at the work skill; `plannotator` stays undeclared.
-- The notes path is `~/JT-notes` on both machines, and `lua/config/notes.lua`
-  holds it once.
+- The notes path is `~/JT-notes` on both machines. `NOTES_DIR` in `.zshenv`
+  holds it once, and `lua/config/notes.lua` reads it with a `~/JT-notes`
+  fallback.
 
 ## Host path rule
 
