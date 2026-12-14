@@ -3,6 +3,23 @@
 [bootstrap]
 dotfile_groups = ["home", "macos"]
 
+[bootstrap.settings.macos.dock]
+autohide = true
+tilesize = 46
+mru_spaces = false
+
+[bootstrap.settings.macos.keyboard]
+press_and_hold = false
+key_repeat = 1
+initial_key_repeat = 15
+
+[bootstrap.settings.macos.trackpad]
+tap_to_click = true
+
+[bootstrap.settings.macos.defaults]
+NSGlobalDomain = { AppleInterfaceStyle = "Dark", NSAutomaticCapitalizationEnabled = false }
+
+
 [bootstrap.brew.taps]
 "anomalyco/tap" = "https://github.com/anomalyco/homebrew-tap.git"
 "galaxy-io/tap" = "https://github.com/galaxy-io/homebrew-tap.git"
