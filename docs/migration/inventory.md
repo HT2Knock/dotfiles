@@ -78,7 +78,7 @@ lives. Both machines run `main`. The design and the phase list are in
 ## Mac, done
 
 - Fresh clone of `main` at `~/dotfiles`. Groups: `home` (86 links) and `macos`
-  (5 links and 1 copy).
+  (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
   source. 35 shared skills link into `~/.agents/skills` and
@@ -151,8 +151,10 @@ lives. Both machines run `main`. The design and the phase list are in
   left it pointing at the deleted clone, so it was re-linked by hand.
 - `plannotator` stays installed on both machines and is not declared; it is no
   longer used.
-- vicinae 0.31.0 is `brew-cask:vicinae`. Its `settings.json` deploys with
-  `mode = "copy"`, because the GUI writes the file.
+- vicinae 0.31.0 is `brew-cask:vicinae`. The `macos` group links `config.json`
+  and copies `settings.json`. The keybinds from the old Mac branch are back:
+  `alt+d` toggles the launcher, `alt+e` opens emoji search, and `alt+c` opens
+  clipboard history.
 - Notes: `~/JT-notes` on both machines. The Mac clone moved from
   `~/Documents/T2Knock/JT-notes`, and the Obsidian vault entry follows it.
   `NOTES_DIR` in `.zshenv` holds the path once, and `lua/config/notes.lua` reads
