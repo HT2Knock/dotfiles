@@ -244,9 +244,15 @@ check shellcheck shellcheck -S error "$HOME/dotfiles"/scripts/*.sh
 check comments bash -c 'cd "$HOME/dotfiles" && scripts/comment-count.sh'
 check fnox fnox check
 check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
+check secrets-plaintext bash -c '! test -e "$HOME/.zshenv.local" && ! test -e "$HOME/.secrets/opencode-env.zsh"'
 
 history_findings="$(gitleaks git --no-banner --redact --report-format json --report-path /dev/stdout "$HOME/dotfiles" 2>/dev/null | grep -c RuleID || true)"
-report history-secrets "git history: $history_findings finding(s)"
+if [[ "$history_findings" -gt 0 ]]; then
+  report history-secrets "FAIL: $history_findings finding(s)"
+  fail=1
+else
+  report history-secrets "ok"
+fi
 
 linked="$(mise skills ls 2>/dev/null | wc -l)"
 if [[ "$linked" -gt 0 ]]; then
