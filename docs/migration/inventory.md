@@ -7,8 +7,8 @@ lives. Both machines run `main`. The design and the phase list are in
 ## Sources
 
 - knockon: `~/dotfiles` on `main`.
-- Mac: `~/dotfiles` on `main`, cloned fresh on 2026-12-13. The old stow clone is
-  at `~/dotfiles.pre-mise` until it is deleted.
+- Mac: `~/dotfiles` on `main`, cloned fresh on 2026-12-13; the old stow clone is
+  deleted.
 - Skills: `~/src/agent-skills` on both machines, at the same commit.
 - Package lists: `packages/repo.txt` and `packages/aur.txt` before the
   migration. `[bootstrap.packages]` after it.
@@ -66,15 +66,10 @@ lives. Both machines run `main`. The design and the phase list are in
   force-pushed, and `gitleaks git` now reports no finding. GitHub keeps the old
   commits reachable by SHA until it deletes them, so rotation is the fix that
   works whatever GitHub does.
-- `opencode` lives once, from the official installer at `~/.opencode/bin`. The
-  `pacman:opencode` declaration is gone; remove the package itself with
-  `sudo pacman -Rns opencode`.
 - `scripts/format-backup-disk.sh` and `scripts/setup-backup.sh` stay as scripts.
   They act on a disk that is plugged in later, and the format step confirms a
-  wipe, so no config can declare them. Both now take restic from
+  wipe, so no config can declare them. Both take restic from
   `[bootstrap.packages]` instead of installing it.
-- `~/src/agent-skills/README.md` still says the clone must land at `~/.agents`,
-  while both machines clone to `~/src/agent-skills`.
 
 ## Mac, done
 

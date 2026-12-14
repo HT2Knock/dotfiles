@@ -24,6 +24,18 @@ Success looks like this:
 - No secret and no work value is in the repository or its history.
 - The Mac can be returned: deleting its local work files leaves a personal setup.
 
+## Result
+
+Every phase is done, and the finish condition passes on both machines:
+
+- `mise run doctor` exits 0 on knockon and on the Mac.
+- `mise dot diff` reports all files applied on both.
+- `mise bootstrap packages status --missing` exits 0 on the Mac, and Rex is the
+  only `/Applications` app that mise owns.
+- `mise run doctor-remote <host>` checks either machine from the other.
+- `fnox check` passes and `fnox get` returns a value on both.
+- Knockon and the Mac run the same `main` and `~/src/agent-skills` commits.
+
 ## Principles
 
 1. **The machine is declared, not scripted.** A value that a machine needs goes
@@ -51,9 +63,10 @@ Success looks like this:
 
 | Item | Owner | Mechanism | Where the value lives |
 | --- | --- | --- | --- |
-| Toolchain: Neovim, LSP servers, formatters, fzf, rg, lazygit, age, gitleaks, fnox, go, node | mise | `[tools]` + `mise.lock` | `home/.config/mise/config.toml` |
+| Toolchain: Neovim, LSP servers, formatters, and CLI tools such as fzf, rg, lazygit, fnox, rea, and opentunnel | mise | `[tools]` + `mise.lock` | `home/.config/mise/config.toml` |
 | System packages | mise bootstrap | `[bootstrap.packages]` with `pacman:`, `aur:`, `brew:`, `brew-cask:`, `macos-app:` | `config.linux.toml`, `config.macos.toml` |
 | System services | mise bootstrap | `[bootstrap.services]`, `[bootstrap.linux.systemd]`, `[bootstrap.macos]` | the OS config file |
+| macOS user preferences | mise bootstrap | `[bootstrap.settings.macos]` | `config.macos.toml` |
 | Root steps with no section | mise tasks | `[tasks.bootstrap]` | `home/.config/mise/config.toml` |
 | Dotfiles | mise dot | `symlink-each` per group, `symlink` for a directory, `copy` for a rewritten file, `fnox` for a secret file | `home/`, `linux/`, `macos/` |
 | Agent skills, shared | mise skills | `[skills]` from `~/src/agent-skills` | `home/.config/mise/config.toml` |
@@ -108,6 +121,10 @@ dotfile_groups = ["home", "macos"]
 | Work skills in `~/src/work-skills` | Work content is a layer, and quitting must mean deleting files | Keeping them in the dotfiles repository or on a branch |
 | Secrets in `fnox` with one age identity per machine | The user's stated pain is secrets scattered across machines | Plain `.env` files, Keychain-only, or a secret per machine |
 | Comment ratchet covers every tracked file | The mise config holds the machine decisions, so comments there matter | Counting only code files |
+| Only Rex declared as a macOS app | The other apps are updated by the App Store, their vendor, or the work MDM; declaring them would fight that owner | Declaring every app in `/Applications` |
+| Rex pinned to a snapshot build | The vendor ships beta snapshots on an appcast, and mise needs a URL and a sha256; the pin records the exact build | Following the appcast, which mise cannot read |
+| `~/JT-notes` on both machines | The configured path existed on neither; one path serves Neovim, the `harper-ls` gate, and the opencode reference | A host variable for a clone that can sit at one path |
+| `[tasks.doctor-remote]` instead of `[bootstrap.remote]` | The remote runner sends a project directory; this repository is a global config deployed by symlink | Duplicating the OS selection in a project file |
 
 ## Skill model
 
@@ -236,6 +253,16 @@ inventory.
   handoff document. The snapshot stays a git commit, so a repository with no
   remote gets a bare repository on the target instead of a zip copy.
 
+### After the phases: the remaining inventory (done)
+
+- `/Applications`: Rex is a `macos-app:rex` entry with a pinned URL and
+  sha256. Every other app stays with the App Store, its vendor, or the MDM.
+- `~/.local/bin`: `rea` is `npm:rea-agents` and `opentunnel` is
+  `cargo:opentunnel-cli`, both in `[tools]`; `browse` uses its official
+  installer; `teams` points at the work skill; `plannotator` stays undeclared.
+- The notes path is `~/JT-notes` on both machines, and `lua/config/notes.lua`
+  holds it once.
+
 ## Host path rule
 
 A config file with an absolute path that differs per machine has three options,
@@ -246,15 +273,15 @@ in this order:
 3. `mode = "template"` with a variable from `config.local.toml`.
 
 The current choice is 2. A host-only value that is not an OS difference goes to
-`config.local.toml` or `mode = "template"`.
+`config.local.toml` or `mode = "template"`. A path that can be the same on both
+machines is aligned instead: the notes repository sits at `~/JT-notes`, and the
+Neovim config reads that one value.
 
 ## Open questions
 
 1. Does `[tools]` need a second Neovim (0.14 nightly) on the Mac for libghostty?
    The grill accepted "0.13 daily, 0.14 side by side on the Mac"; nothing is
    declared yet.
-2. Should `browse` replace `browser` everywhere, including the project skills in
-   the work repositories?
-3. Which of `~/.local/bin` belongs in `[tools]`, in a cask, or in
-   `install-user-tools.sh`? The inventory lists `browse`, `rea`, `teams`,
-   `plannotator`, and others.
+2. Which of the remaining `~/.local/bin` tools get an owner: `k6-mcp` (a custom
+   k6 build), the uv tools, `herdr`, `log`, `ntfy`, `node_exporter`,
+   `coderabbit`, and `claude`? `plannotator` stays undeclared and unused.
