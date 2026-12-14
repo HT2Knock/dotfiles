@@ -30,7 +30,7 @@ lives. Both machines run `main`. The design and the phase list are in
 
 ## knockon, done
 
-- Groups: `home` (87 files) and `linux` (78 files). `[bootstrap]
+- Groups: `home` (86 files) and `linux` (78 files). `[bootstrap]
   dotfile_groups = ["home", "linux"]` in `config.linux.toml`.
 - Neovim 0.13.0 from mise, `vim.pack` with 29 locked plugins, native `lsp/`
   with 14 servers, fzf-lua for every picker.
@@ -75,7 +75,7 @@ lives. Both machines run `main`. The design and the phase list are in
 
 ## Mac, done
 
-- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (87 links) and `macos`
+- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (86 links) and `macos`
   (6 links).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
