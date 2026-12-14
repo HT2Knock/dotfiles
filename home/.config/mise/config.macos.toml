@@ -249,3 +249,11 @@ NSGlobalDomain = { AppleInterfaceStyle = "Dark", NSAutomaticCapitalizationEnable
 "brew:zlib-ng-compat" = "latest"
 "brew:zoxide" = "latest"
 "brew:zstd" = "latest"
+
+[bootstrap.packages."macos-app:rex"]
+version = "1.0.1"
+url = "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-1.0.1-2389.dmg"
+sha256 = "5bc0e4eb9e5f4790ad926c30b2dfb27e9621b82b9a8d4a6778b82c5c510ab13d"
+artifact = "Rex.app"
+os = "macos/arm64"
+adopt = true

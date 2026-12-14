@@ -41,6 +41,11 @@ version = "0.1.1"
 backend = "cargo:firecrawl-local"
 specifiers = ["latest"]
 
+[[tools."cargo:opentunnel-cli"]]
+version = "0.7.0"
+backend = "cargo:opentunnel-cli"
+specifiers = ["latest"]
+
 [[tools.fnox]]
 version = "1.52.0"
 backend = "packslip:github.com/jdx/fnox"
@@ -242,6 +247,15 @@ specifiers = ["latest"]
 
 [tools."npm:bash-language-server".provenance]
 repository = "github.com/bash-lsp/bash-language-server"
+
+[[tools."npm:rea-agents"]]
+version = "7.1.0"
+aube = { path = "locks/npm-rea-agents/7.1.0", digest = "sha256:871598312c9bdac778d9808b28c98256c686d13f5041412259a1484b4fd57cd1" }
+backend = "npm:rea-agents"
+specifiers = ["7.1.0"]
+
+[tools."npm:rea-agents".provenance]
+repository = "github.com/morluto/rea"
 
 [[tools."npm:vscode-langservers-extracted"]]
 version = "4.10.0"
