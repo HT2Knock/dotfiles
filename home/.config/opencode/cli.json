@@ -26,8 +26,9 @@
   "tabs": {
     "layout": "horizontal",
     "scope": "cwd",
-    "indicators": "numbers",
-    "enabled": false
+    "indicators": "status",
+    "enabled": false,
+    "mode": "on"
   },
   "attention": {
     "notifications": false,
