@@ -1,7 +1,7 @@
 local M = {}
 
 ---@type string personal notes workspace (with trailing slash)
-M.dir = vim.fn.fnamemodify(vim.fn.expand '~/workspace/github.com/T2Knock/JT-notes', ':p')
+M.dir = vim.fn.fnamemodify(vim.fn.expand '~/JT-notes', ':p')
 
 ---@param path? string absolute or relative path; defaults to current buffer
 ---@return boolean

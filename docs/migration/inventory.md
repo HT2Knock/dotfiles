@@ -128,14 +128,32 @@ lives. Both machines run `main`. The design and the phase list are in
 - Phase 6: `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
   argument and defaults to `macbook`. `wip-handoff` names a source host and a
   target host, and puts neither in the handoff document.
+- Rex 1.0.1 (snapshot 2389) is a `macos-app:rex` entry in `config.macos.toml`
+  with a pinned URL and sha256. It is the only `/Applications` app that mise
+  owns; every other app stays with the App Store, its vendor, or the MDM.
+- `rea` is `npm:rea-agents` 7.1.0 and `opentunnel` is `cargo:opentunnel-cli`
+  0.7.0, both in the shared `[tools]`. The stale copies are gone: the fnm
+  global `rea-agents` and `~/.local/bin/rea` on the Mac, and the
+  `~/.cargo/bin/opentunnel` 0.6.2 on knockon. The Mac's opentunnel launchd
+  agent was rewritten by `opentunnel up` and now runs the installed 0.7.0
+  binary.
+- `teams` is a symlink to the work skill script
+  `~/src/work-skills/skills/teams-browser/scripts/teams.mjs`. The migration
+  left it pointing at the deleted clone, so it was re-linked by hand.
+- `plannotator` stays installed on both machines and is not declared; it is no
+  longer used.
+- Notes: `~/JT-notes` on both machines. The Mac clone moved from
+  `~/Documents/T2Knock/JT-notes`, and the Obsidian vault entry follows it.
+  `lua/config/notes.lua` holds the path once, and `plugins/obsidian.lua` reads
+  it, so the obsidian workspace and the `harper-ls` gate agree.
 - `mise run doctor` passes.
 
 ## Mac, open
 
-- `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
-  `plannotator`, and others) that no declaration owns.
-- `/Applications` holds apps that no declaration owns: Office (Excel, Word,
-  PowerPoint, OneNote), OneDrive, Windows App, Rex, Vikey, and NinjaRMMAgent.
-  Phase 1 step 5 gives `macos-app:` as the owner, but each entry needs a URL and
-  a sha256, so nothing is declared yet.
+- Tools with no declaration that stay local for now: `k6-mcp` (a custom k6
+  build, Mac only), `plannotator` (unused), and the rest of the `~/.local/bin`
+  set that differs between machines: the uv tools (`browser-use`,
+  `headroom-ai`, `holehe` on the Mac; `mycli`, `pgcli`, `rendercv` on knockon),
+  `herdr`, `log`, `ntfy`, `node_exporter`, `coderabbit`, and `claude`. None
+  was in the migration scope; each needs its own owner decision.
 

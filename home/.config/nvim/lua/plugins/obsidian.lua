@@ -10,7 +10,7 @@ return {
       workspaces = {
         {
           name = 'personal',
-          path = '~/workspace/github.com/T2Knock/JT-notes',
+          path = require('config.notes').dir,
         },
       },
       daily_notes = {

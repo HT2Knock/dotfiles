@@ -52,7 +52,7 @@ Success looks like this:
 | Item | Owner | Mechanism | Where the value lives |
 | --- | --- | --- | --- |
 | Toolchain: Neovim, LSP servers, formatters, fzf, rg, lazygit, age, gitleaks, fnox, go, node | mise | `[tools]` + `mise.lock` | `home/.config/mise/config.toml` |
-| System packages | mise bootstrap | `[bootstrap.packages]` with `pacman:`, `aur:`, `brew:`, `brew-cask:` | `config.linux.toml`, `config.macos.toml` |
+| System packages | mise bootstrap | `[bootstrap.packages]` with `pacman:`, `aur:`, `brew:`, `brew-cask:`, `macos-app:` | `config.linux.toml`, `config.macos.toml` |
 | System services | mise bootstrap | `[bootstrap.services]`, `[bootstrap.linux.systemd]`, `[bootstrap.macos]` | the OS config file |
 | Root steps with no section | mise tasks | `[tasks.bootstrap]` | `home/.config/mise/config.toml` |
 | Dotfiles | mise dot | `symlink-each` per group, `symlink` for a directory, `copy` for a rewritten file, `fnox` for a secret file | `home/`, `linux/`, `macos/` |
