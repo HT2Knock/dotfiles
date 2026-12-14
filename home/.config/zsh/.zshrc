@@ -87,7 +87,6 @@ zsh_add_file "zsh-aliases"
 # TOOL INITIALIZATIONS
 # =============================================================================
 
-eval "$(fnm env --use-on-cd)"
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh --cmd j)"
 eval "$(fzf --zsh)"
@@ -103,3 +102,9 @@ function zvm_after_init() {
     bindkey -s "^v" "f^J"
     bindkey "^y" autosuggest-accept
 }
+
+# mise owns the toolchain, so its shims go first after the later prepends.
+case "$PATH" in
+    "$HOME/.local/share/mise/shims:"*) ;;
+    *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
+esac

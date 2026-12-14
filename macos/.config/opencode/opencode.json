@@ -15,8 +15,7 @@
         },
         "type": "local",
         "command": [
-          "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/node",
-          "/Users/ht2knock/.local/share/fnm/node-versions/v26.12.1/installation/bin/rea",
+          "/Users/ht2knock/.local/share/mise/shims/rea",
           "mcp"
         ],
         "disabled": false

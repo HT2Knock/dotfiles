@@ -277,4 +277,3 @@ set -euo pipefail
 ssh -o BatchMode=yes -o ConnectTimeout=5 "${usage_host?}" \
   'zsh -lc "cd ~/dotfiles && mise run doctor"'
 '''
-
