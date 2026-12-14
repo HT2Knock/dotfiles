@@ -251,3 +251,8 @@ sha256 = "5bc0e4eb9e5f4790ad926c30b2dfb27e9621b82b9a8d4a6778b82c5c510ab13d"
 artifact = "Rex.app"
 os = "macos/arm64"
 adopt = true
+
+# vicinae writes settings.json when the GUI changes a setting, so mise copies
+# it. `mise dot add` sends an edited file back to the repository.
+[dotfiles]
+"~/.config/vicinae/settings.json" = { source = "~/dotfiles/macos/.config/vicinae/settings.json", mode = "copy" }
