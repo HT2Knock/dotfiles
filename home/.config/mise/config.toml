@@ -256,3 +256,15 @@ fi
 
 exit "$fail"
 '''
+
+[tasks.doctor-remote]
+description = "Run mise run doctor on another machine over ssh"
+usage = 'arg "<host>" help="SSH host, such as macbook or knockon"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+ssh -o BatchMode=yes -o ConnectTimeout=5 "${usage_host?}" \
+  'zsh -lc "cd ~/dotfiles && mise run doctor"'
+'''
+
