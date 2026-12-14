@@ -123,7 +123,8 @@ lives. Both machines run `main`. The design and the phase list are in
   stores it as a real and the named key wants an integer. No launchd entry:
   every loaded third-party service belongs to a declared package (`tailscale`)
   or to an app that writes its own agent (`atuin`, `opentunnel`, `rex`,
-  OneDrive, NinjaRMM).
+  OneDrive, NinjaRMM). `mise run doctor-remote <host>` checks either machine
+  from the other; it exits 255 when the host is unreachable.
 - Phase 6: `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
   argument and defaults to `macbook`. `wip-handoff` names a source host and a
   target host, and puts neither in the handoff document.

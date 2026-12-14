@@ -216,15 +216,17 @@ Rollback: the repository is on origin, so a clone restores the tree. Files that
 were only in the old clone are gone after this phase; the list is in the
 inventory.
 
-### Phase 5: macOS defaults, launchd, and the remote check (mostly done)
+### Phase 5: macOS defaults, launchd, and the remote check (done)
 
 - `[bootstrap.settings.macos]` in `config.macos.toml` declares the values the
   Mac already had, so apply writes a preference only when it drifts. A raw
   `tilesize = 46.0` is used because macOS stores that value as a real.
 - No launchd entry: every loaded third-party service is written by a declared
   package or by the app itself.
-- `[bootstrap.remote.hosts.macbook]` and `mise bootstrap remote status` stay
-  open until the user agrees: it touches the work laptop.
+- `[tasks.doctor-remote]` runs `mise run doctor` on a named host over ssh, so
+  either machine checks the other. It replaces `[bootstrap.remote.hosts]`,
+  which sends a project directory: this repository is a global config deployed
+  by symlink, and an inventory entry would duplicate the OS selection.
 
 ### Phase 6: verify and hand off between machines (done)
 
