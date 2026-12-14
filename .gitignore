@@ -43,7 +43,13 @@ home/.config/opencode/ntfy.json
 
 # Host-only mise values and plans
 home/.config/mise/config.local.toml
+home/.config/mise/config.work.toml
+home/.config/mise/miserc.local.toml
 home/.config/mise/plans/
+
+# Host-only work values
+home/.config/git/local.gitconfig
+home/.config/opencode/blocked-repos
 
 # gcx stores the Grafana credential in plaintext
 home/.config/gcx/

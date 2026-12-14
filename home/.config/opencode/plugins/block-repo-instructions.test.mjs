@@ -6,6 +6,7 @@ import plugin, {
 } from "./block-repo-instructions.js"
 
 const BLOCKED = "/Users/ht2knock/work/airrlabs/adam/pim"
+const LIST = [BLOCKED]
 const MARKER = "Instructions from: "
 
 function block(path, body) {
@@ -19,7 +20,7 @@ test("drops only the blocked block and keeps order", () => {
     block("/b/AGENTS.md", "rule b") +
     "Today's date: test"
 
-  const out = strip_blocked(text)
+  const out = strip_blocked(text, LIST)
 
   expect(out).not.toContain("blocked rule")
   expect(out).not.toContain(BLOCKED)
@@ -29,14 +30,14 @@ test("drops only the blocked block and keeps order", () => {
 
 test("drops a blocked file in a subdirectory", () => {
   const text = block("/keep/AGENTS.md", "keep") + block(`${BLOCKED}/pkg/AGENTS.md`, "sub")
-  const out = strip_blocked(text)
+  const out = strip_blocked(text, LIST)
   expect(out).toContain("keep")
   expect(out).not.toContain("sub")
 })
 
 test("leaves text with no instruction block unchanged", () => {
   const text = "You are an agent.\n\n## Harness\n- rule"
-  expect(strip_blocked(text)).toBe(text)
+  expect(strip_blocked(text, LIST)).toBe(text)
 })
 
 test("self test passes", () => {
@@ -44,8 +45,8 @@ test("self test passes", () => {
 })
 
 test("leak check fires on a blocked path", () => {
-  expect(find_leak(`text ${BLOCKED}/AGENTS.md more`)).toBe(BLOCKED)
-  expect(find_leak("clean text")).toBeNull()
+  expect(find_leak(`text ${BLOCKED}/AGENTS.md more`, LIST)).toBe(BLOCKED)
+  expect(find_leak("clean text", LIST)).toBeNull()
 })
 
 test("plugin exposes the expected id", () => {

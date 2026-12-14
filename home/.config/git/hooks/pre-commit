@@ -3,7 +3,7 @@
 # An unlinked email means the commit never appears on the contribution graph.
 set -eu
 
-allowed="huynhtransongngoc@gmail.com ngoc.hts@airrlabs.com"
+allowed="huynhtransongngoc@gmail.com $(git config --get-all user.allowedEmail 2>/dev/null || true)"
 ident=$(git var GIT_AUTHOR_IDENT)
 email=${ident#*<}
 email=${email%%>*}

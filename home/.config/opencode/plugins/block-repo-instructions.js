@@ -1,6 +1,7 @@
-// Removes the project AGENTS.md instructions of the repositories listed below
-// from the model system context. The global ~/.config/opencode/AGENTS.md and
-// all other repositories keep their instructions.
+// Removes the project AGENTS.md instructions of the repositories listed in
+// ~/.config/opencode/blocked-repos from the model system context. The global
+// ~/.config/opencode/AGENTS.md and all other repositories keep their
+// instructions.
 //
 // OpenCode V2 renders instructions as one system part:
 //
@@ -8,17 +9,33 @@
 //   <content>
 //
 // The plugin matches each block by its file path and drops the blocked ones.
-// Add or remove repository paths in BLOCKED_REPOS.
+// The host file holds one repository path per line.
 //
 // A silent failure here costs about 3,000 tokens on every request, so setup
 // runs a self test and the hook reports a leaked path once.
 
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 const MARKER = "Instructions from: ";
+const BLOCKED_LIST = join(homedir(), ".config/opencode/blocked-repos");
 
-const BLOCKED_REPOS = ["/Users/ht2knock/work/airrlabs/adam/pim"];
+function load_blocked() {
+  try {
+    return readFileSync(BLOCKED_LIST, "utf8")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"));
+  } catch {
+    return [];
+  }
+}
 
-function is_blocked(file_path) {
-  return BLOCKED_REPOS.some(
+const BLOCKED_REPOS = load_blocked();
+
+function is_blocked(file_path, blocked) {
+  return blocked.some(
     (repo) =>
       file_path === `${repo}/AGENTS.md` || file_path.startsWith(`${repo}/`),
   );
@@ -26,7 +43,7 @@ function is_blocked(file_path) {
 
 // Returns the text with every instruction block for a blocked repository removed.
 // The text before the first block and every non-blocked block stay in order.
-export function strip_blocked(text) {
+export function strip_blocked(text, blocked = BLOCKED_REPOS) {
   const starts = [];
   let at = text.indexOf(MARKER);
   while (at !== -1) {
@@ -45,33 +62,34 @@ export function strip_blocked(text) {
       MARKER.length,
       line_end === -1 ? undefined : line_end,
     );
-    if (!is_blocked(file_path)) result += block;
+    if (!is_blocked(file_path, blocked)) result += block;
   }
   return result;
 }
 
 // Returns a blocked path that survived the strip, or null. A hit means the
 // instruction format changed and the strip no longer matches.
-export function find_leak(text) {
-  return BLOCKED_REPOS.find((repo) => text.includes(repo)) ?? null;
+export function find_leak(text, blocked = BLOCKED_REPOS) {
+  return blocked.find((repo) => text.includes(repo)) ?? null;
 }
 
 // Fails setup when the strip logic breaks, instead of sending the blocked file
 // to the model without a signal.
 export function self_test() {
+  const test_repo = "/test/work/repo";
   const sample = [
     `${MARKER}/Users/ht2knock/.config/opencode/AGENTS.md`,
     "global rule",
-    `${MARKER}${BLOCKED_REPOS[0]}/AGENTS.md`,
+    `${MARKER}${test_repo}/AGENTS.md`,
     "blocked rule",
-    `${MARKER}${BLOCKED_REPOS[0]}/pkg/AGENTS.md`,
+    `${MARKER}${test_repo}/pkg/AGENTS.md`,
     "blocked sub rule",
     `${MARKER}/Users/ht2knock/dotfiles/AGENTS.md`,
     "other rule",
     "Today's date: test",
   ].join("\n");
 
-  const out = strip_blocked(sample);
+  const out = strip_blocked(sample, [test_repo]);
 
   if (out.includes("blocked rule") || out.includes("blocked sub rule")) {
     throw new Error("block-repo-instructions: self test did not strip the block");
@@ -82,10 +100,10 @@ export function self_test() {
   if (!out.includes("Today's date: test")) {
     throw new Error("block-repo-instructions: self test lost the tail");
   }
-  if (find_leak(out) !== null) {
+  if (find_leak(out, [test_repo]) !== null) {
     throw new Error("block-repo-instructions: self test reports a leak");
   }
-  if (find_leak(`text with ${BLOCKED_REPOS[0]} inside`) === null) {
+  if (find_leak(`text with ${test_repo} inside`, [test_repo]) === null) {
     throw new Error("block-repo-instructions: leak check did not fire");
   }
 }

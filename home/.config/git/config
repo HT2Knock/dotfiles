@@ -40,5 +40,5 @@
 	helper = 
 	helper = !gh auth git-credential
 
-[includeIf "gitdir:~/work/airrlabs/"]
-	path = ~/.config/git/airrlabs.gitconfig
+[include]
+	path = ~/.config/git/local.gitconfig
