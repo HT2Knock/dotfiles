@@ -214,7 +214,8 @@ check() {
 report system "$(uname -s) $(uname -m)"
 report mise "$(mise --version | awk '{print $1}')"
 
-if drift="$(mise bootstrap status 2>/dev/null | grep -E ' (missing|differs|pending)$' | awk '{print $2}' | tr '\n' ' ')"; then
+if bootstrap_status="$(mise bootstrap status 2>/dev/null)"; then
+  drift="$(grep -E ' (missing|differs|pending)$' <<<"$bootstrap_status" | awk '{print $2}' | tr '\n' ' ')"
   if [[ -n "$drift" ]]; then
     report bootstrap "pending: $drift"
     fail=1
@@ -222,7 +223,8 @@ if drift="$(mise bootstrap status 2>/dev/null | grep -E ' (missing|differs|pendi
     report bootstrap "ok"
   fi
 else
-  report bootstrap "ok"
+  report bootstrap "FAIL: mise bootstrap status did not run"
+  fail=1
 fi
 
 if out="$(mise dot diff 2>&1)"; then
