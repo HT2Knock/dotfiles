@@ -223,12 +223,13 @@ inventory.
 - `[bootstrap.remote.hosts.macbook]` and `mise bootstrap remote status`, after
   the user agrees: it touches the work laptop.
 
-### Phase 6: verify and hand off between machines (later)
+### Phase 6: verify and hand off between machines (done)
 
-- Rename `verify-on-mac` to a skill that takes a host argument; the tailnet
-  already has the host name.
-- Make `wip-handoff` deterministic: a zip export of the work tree, with no
-  machine name in the body.
+- `verify-remotely` takes the host as an argument, with `macbook` as the
+  default.
+- `wip-handoff` names a source host and a target host, and puts neither in the
+  handoff document. The snapshot stays a git commit, so a repository with no
+  remote gets a bare repository on the target instead of a zip copy.
 
 ## Host path rule
 

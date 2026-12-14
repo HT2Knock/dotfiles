@@ -123,8 +123,9 @@ lives. Both machines run `main`. The design and the phase list are in
 
 - `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
   `plannotator`, and others) that no declaration owns.
-- `verify-on-mac` and `wip-handoff` need a host argument instead of a hardcoded
-  hostname.
+- `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
+  argument and defaults to `macbook`. `wip-handoff` names a source host and a
+  target host, and puts neither in the handoff document.
 - `/Applications` holds apps that no declaration owns: Office (Excel, Word,
   PowerPoint, OneNote), OneDrive, Windows App, Rex, Vikey, and NinjaRMMAgent.
   Phase 1 step 5 gives `macos-app:` as the owner, but each entry needs a URL and
