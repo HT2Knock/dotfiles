@@ -70,15 +70,17 @@ lives. Both machines run `main`. The design and the phase list are in
   They act on a disk that is plugged in later, and the format step confirms a
   wipe, so no config can declare them. Both take restic from
   `[bootstrap.packages]` instead of installing it.
+- Remove the `fnm` and `stow` packages. The declarations are gone, but
+  `paru -Rns fnm stow` needs a sudo prompt that the agent shell cannot answer.
 
 ## Mac, done
 
-- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (86 links) and `macos`
-  (5 links).
+- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (87 links) and `macos`
+  (6 links).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
   source. 35 shared skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 35 include the
+  `~/.config/opencode/skills`, plus 3 work skills on the Mac. The 35 include the
   `fnox` skill that the fnox tool ships; the config declares 34.
 - opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
   and 7 plugins load. The macOS-only entries live in
@@ -121,17 +123,27 @@ lives. Both machines run `main`. The design and the phase list are in
   OneDrive, NinjaRMM). `mise run doctor-remote <host>` checks either machine
   from the other; it exits 255 when the host is unreachable.
 - Phase 6: `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
-  argument and defaults to `macbook`. `wip-handoff` names a source host and a
-  target host, and puts neither in the handoff document.
+  argument and defaults to `macbook`. It lives in `~/src/work-skills` as a work
+  skill, and its repo table uses the current paths. `wip-handoff` names a source
+  host and a target host, and puts neither in the handoff document.
+- The plaintext `~/.zshenv.local` is gone on both machines. `fnox` is the only
+  source for `EXA_API_KEY`, and `mise run doctor` fails if the file returns.
+- Homebrew, fnm, and Mason no longer own a tool that `[tools]` owns. The mise
+  shims are first in an interactive login shell. `fzf` and `node` stay as
+  Homebrew dependencies; the shims win.
+- The work values left `home/`: `gh-dash` moved to `macos/`, the git work
+  include and allowed email live in `~/.config/git/local.gitconfig`, and the
+  blocked-repo list lives in `~/.config/opencode/blocked-repos`.
 - Rex 1.0.1 (snapshot 2389) is a `macos-app:rex` entry in `config.macos.toml`
   with a pinned URL and sha256. It is the only `/Applications` app that mise
   owns; every other app stays with the App Store, its vendor, or the MDM.
 - `rea` is `npm:rea-agents` 7.1.0 and `opentunnel` is `cargo:opentunnel-cli`
   0.7.0, both in the shared `[tools]`. The stale copies are gone: the fnm
   global `rea-agents` and `~/.local/bin/rea` on the Mac, and the
-  `~/.cargo/bin/opentunnel` 0.6.2 on knockon. The Mac's opentunnel launchd
-  agent was rewritten by `opentunnel up` and now runs the installed 0.7.0
-  binary.
+  `~/.cargo/bin/opentunnel` 0.6.2 on knockon. The Mac's opencode
+  `reverse_engineer` server runs `~/.local/share/mise/shims/rea`. The Mac's
+  opentunnel launchd agent was rewritten by `opentunnel up` and now runs the
+  installed 0.7.0 binary.
 - `teams` is a symlink to the work skill script
   `~/src/work-skills/skills/teams-browser/scripts/teams.mjs`. The migration
   left it pointing at the deleted clone, so it was re-linked by hand.

@@ -145,9 +145,10 @@ source = "path:src/agent-skills/skills/handoff"
   that the fnox tool ships, so `mise skills ls` counts 35.
 - `browse` and `firecrawl-local` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
-- `m365-connector` and `teams-browser` are work only: they drive the work
-  Microsoft account. They live in `~/src/work-skills`, with a `[skills]` entry
-  in `~/.config/mise/config.work.toml` on the Mac. That file is host only. mise
+- `m365-connector`, `teams-browser`, and `verify-remotely` are work only: they
+  drive the work Microsoft account and the work repositories. They live in
+  `~/src/work-skills`, with a `[skills]` entry in
+  `~/.config/mise/config.work.toml` on the Mac. That file is host only. mise
   loads it only when an environment selects it, so `miserc.local.toml` on that
   machine sets `env = ["work"]`; that file is host only too.
 - `prune = true` removes a link that is no longer declared. It never removes a
