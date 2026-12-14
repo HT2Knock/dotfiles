@@ -117,15 +117,22 @@ lives. Both machines run `main`. The design and the phase list are in
   `~/dotfiles-backup-20261213-233858.tgz` are deleted; `~/dotfiles` is the only
   clone. The old clone's tree matched `main` except for the handoff plugin
   patch, which `main` already carries.
+- Phase 5: `config.macos.toml` declares the Dock, keyboard, trackpad, and
+  appearance values that the Mac already had. `mise bootstrap macos defaults
+  status --missing` exits 0. The Dock icon size is a raw `46.0`, because macOS
+  stores it as a real and the named key wants an integer. No launchd entry:
+  every loaded third-party service belongs to a declared package (`tailscale`)
+  or to an app that writes its own agent (`atuin`, `opentunnel`, `rex`,
+  OneDrive, NinjaRMM).
+- Phase 6: `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
+  argument and defaults to `macbook`. `wip-handoff` names a source host and a
+  target host, and puts neither in the handoff document.
 - `mise run doctor` passes.
 
 ## Mac, open
 
 - `~/.local/bin` still holds hand-built tools (`browse`, `rea`, `teams`,
   `plannotator`, and others) that no declaration owns.
-- `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
-  argument and defaults to `macbook`. `wip-handoff` names a source host and a
-  target host, and puts neither in the handoff document.
 - `/Applications` holds apps that no declaration owns: Office (Excel, Word,
   PowerPoint, OneNote), OneDrive, Windows App, Rex, Vikey, and NinjaRMMAgent.
   Phase 1 step 5 gives `macos-app:` as the owner, but each entry needs a URL and

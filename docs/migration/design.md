@@ -216,12 +216,15 @@ Rollback: the repository is on origin, so a clone restores the tree. Files that
 were only in the old clone are gone after this phase; the list is in the
 inventory.
 
-### Phase 5: macOS defaults, launchd, and the remote check (later)
+### Phase 5: macOS defaults, launchd, and the remote check (mostly done)
 
-- `[bootstrap.macos]` for `defaults write` values, `mise bootstrap macos
-  launchd-daemons` for a daemon.
-- `[bootstrap.remote.hosts.macbook]` and `mise bootstrap remote status`, after
-  the user agrees: it touches the work laptop.
+- `[bootstrap.settings.macos]` in `config.macos.toml` declares the values the
+  Mac already had, so apply writes a preference only when it drifts. A raw
+  `tilesize = 46.0` is used because macOS stores that value as a real.
+- No launchd entry: every loaded third-party service is written by a declared
+  package or by the app itself.
+- `[bootstrap.remote.hosts.macbook]` and `mise bootstrap remote status` stay
+  open until the user agrees: it touches the work laptop.
 
 ### Phase 6: verify and hand off between machines (done)
 
