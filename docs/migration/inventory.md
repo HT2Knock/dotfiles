@@ -30,11 +30,11 @@ lives. Both machines run `main`. The design and the phase list are in
 
 ## knockon, done
 
-- Groups: `home` (86 files) and `linux` (78 files). `[bootstrap]
+- Groups: `home` (87 files) and `linux` (78 files). `[bootstrap]
   dotfile_groups = ["home", "linux"]` in `config.linux.toml`.
 - Neovim 0.13.0 from mise, `vim.pack` with 29 locked plugins, native `lsp/`
   with 14 servers, fzf-lua for every picker.
-- Packages: 295 entries in `[bootstrap.packages]`, all installed. The tools that
+- Packages: 292 entries in `[bootstrap.packages]`, all installed. The tools that
   `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
   `atlassian-cli`, `gcx`) are not declared there.
 - Skills: 32 declared in `[skills]` and linked into `~/.agents/skills` and
@@ -77,7 +77,7 @@ lives. Both machines run `main`. The design and the phase list are in
 
 ## Mac, done
 
-- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (86 links) and `macos`
+- Fresh clone of `main` at `~/dotfiles`. Groups: `home` (87 links) and `macos`
   (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
@@ -91,9 +91,10 @@ lives. Both machines run `main`. The design and the phase list are in
   no longer runs the tap formula.
 - AeroSpace, the macOS Ghostty values, and `zshenv-local`/`zsh-local` deploy
   from the `macos` group.
-- Phase 1: `config.macos.toml` declares 221 Homebrew packages, 201 formulae and
-  20 casks, and 5 tap URLs. `mise bootstrap packages status --missing` exits 0
-  and `apply --dry-run` prints no install command. The `[tools]` owners are not
+- Phase 1: `config.macos.toml` declares 215 Homebrew packages, 195 formulae and
+  20 casks, one `macos-app:rex`, and 5 tap URLs.
+  `mise bootstrap packages status --missing` exits 0 and `apply --dry-run`
+  prints no install command. The `[tools]` owners are not
   declared twice. `sbx` and `neru` stay with Homebrew: their tap casks use DSL
   that mise does not implement, so status reported an error.
 - Phase 1 leftovers, on purpose: 6 of the 11 installed taps are not declared
@@ -102,11 +103,12 @@ lives. Both machines run `main`. The design and the phase list are in
   taps a default GitHub tap on demand. `omar16100/atlassian-cli` serves a tool
   that `[tools]` owns.
 - Phase 2: `browse` and `firecrawl-local` live in `~/src/agent-skills` at
-  `117a9c8`; `m365-connector` and `teams-browser` live in a local-only git
-  repository at `~/src/work-skills`. `~/.config/mise/config.work.toml` declares
-  the two work skills, and `~/.config/mise/miserc.local.toml` selects the
-  `work` environment. Both are host files, never committed. The old
-  `browser` skill is deleted from the repository.
+  `117a9c8`; `m365-connector`, `teams-browser`, and `verify-remotely` live in a
+  local-only git repository at `~/src/work-skills`.
+  `~/.config/mise/config.work.toml` declares the three work skills, and
+  `~/.config/mise/miserc.local.toml` selects the `work` environment. Both are
+  host files, never committed. The old `browser` skill is deleted from the
+  repository.
 - Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
   identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
   returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`

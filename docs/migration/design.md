@@ -207,9 +207,9 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
    The file is host only.
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
-5. Check: `mise skills ls` lists the shared set and 2 work skills on the Mac, and
-   the same shared set on knockon; `ls ~/.agents/skills` matches. The set has 35
-   entries: the 34 declared here plus the `fnox` skill that fnox ships.
+5. Check: `mise skills ls` lists the shared set and 3 work skills on the Mac, and
+   the same shared set on knockon; `ls ~/.agents/skills` matches. The shared set
+   has 35 entries: the 34 declared here plus the `fnox` skill that fnox ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
 
