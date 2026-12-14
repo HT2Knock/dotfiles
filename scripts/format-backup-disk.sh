@@ -29,7 +29,8 @@ fi
 log "Unmounting $MOUNT_POINT"
 umount "$MOUNT_POINT" 2>/dev/null || true
 
-if lsblk -rno MOUNTPOINT "$DEV" | grep -q .; then
+mounted="$(lsblk -rno MOUNTPOINT "$DEV")"
+if [[ -n "$mounted" ]]; then
 	die "$DEV still has mounted partitions; unmount them first"
 fi
 

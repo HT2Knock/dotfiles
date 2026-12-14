@@ -243,25 +243,27 @@ fi
 check neovim nvim --version
 check neovim-load nvim --headless -c qa
 check stylua stylua --check "$HOME/dotfiles/home/.config/nvim"
-check shellcheck shellcheck -S error "$HOME/dotfiles"/scripts/*.sh
+check shellcheck shellcheck -x -S warning "$HOME/dotfiles"/scripts/*.sh "$HOME/dotfiles/arch_post_install.sh"
 check comments bash -c 'cd "$HOME/dotfiles" && scripts/comment-count.sh'
 check fnox fnox check
+check fnox-get bash -c '[[ -n "$(fnox get EXA_API_KEY 2>/dev/null)" ]]'
 check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
 check secrets-plaintext bash -c '! test -e "$HOME/.zshenv.local" && ! test -e "$HOME/.secrets/opencode-env.zsh"'
+check history-secrets gitleaks git --no-banner --redact --exit-code 1 "$HOME/dotfiles"
 
-history_findings="$(gitleaks git --no-banner --redact --report-format json --report-path /dev/stdout "$HOME/dotfiles" 2>/dev/null | grep -c RuleID || true)"
-if [[ "$history_findings" -gt 0 ]]; then
-  report history-secrets "FAIL: $history_findings finding(s)"
-  fail=1
-else
-  report history-secrets "ok"
-fi
-
-linked="$(mise skills ls 2>/dev/null | wc -l)"
-if [[ "$linked" -gt 0 ]]; then
+skill_rows="$(mise skills ls 2>/dev/null || true)"
+linked="$(awk 'NF { n++ } END { print n + 0 }' <<<"$skill_rows")"
+missing_links=0
+while read -r skill _; do
+  [[ -n "$skill" ]] || continue
+  for dir in "$HOME/.agents/skills" "$HOME/.config/opencode/skills"; do
+    [[ -e "$dir/$skill" ]] || missing_links=$((missing_links + 1))
+  done
+done <<<"$skill_rows"
+if [[ "$linked" -gt 0 && "$missing_links" -eq 0 ]]; then
   report skills "$linked linked"
 else
-  report skills "FAIL"
+  report skills "FAIL: $linked declared, $missing_links missing links"
   fail=1
 fi
 

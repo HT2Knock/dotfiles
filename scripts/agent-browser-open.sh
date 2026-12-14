@@ -16,7 +16,8 @@ fi
 "$HOME/dotfiles/scripts/agent-browser.sh"
 
 for _ in $(seq 1 20); do
-    if "$BROWSE" status --json 2>/dev/null | grep -q '"connected": *true'; then
+    status="$("$BROWSE" status --json 2>/dev/null || true)"
+    if grep -q '"connected": *true' <<<"$status"; then
         break
     fi
     sleep 1

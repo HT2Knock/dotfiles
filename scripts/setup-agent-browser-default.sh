@@ -2,9 +2,10 @@
 set -euo pipefail
 
 # Register the agent Chrome as this machine's default browser.
-# Run once after stow, or again after the repository moves.
+# Run once after mise dot apply, or again after the repository moves.
 
-readonly REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPO_DIR
 readonly APPLICATIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 readonly ENTRY="$APPLICATIONS_DIR/browse-agent.desktop"
 

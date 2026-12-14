@@ -2,9 +2,10 @@
 set -euo pipefail
 
 # Entry point for a fresh Arch install, run from the checkout. It installs what
-# mise needs, then one bootstrap applies the declared machine.
+# mise needs, then bootstrap deploys the dotfiles and applies the declared machine.
 
-readonly REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly REPO_DIR
 
 log() {
     printf '[arch-post-install] %s\n' "$*"

@@ -4,7 +4,8 @@ set -euo pipefail
 # Build warm-ax.swift once into the cache, then run it.
 # Usage: warm-ax.sh <bundle-id>
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 readonly SOURCE="$SCRIPT_DIR/warm-ax.swift"
 readonly BINARY="$HOME/Library/Caches/neru/warm-ax"
 

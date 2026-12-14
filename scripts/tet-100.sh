@@ -9,7 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 
-STATE_NAME=tet-100
+export STATE_NAME=tet-100
 # shellcheck source=lib/workout-coach-common.sh
 source "$SCRIPT_DIR/lib/workout-coach-common.sh"
 
