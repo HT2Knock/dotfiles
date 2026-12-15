@@ -138,6 +138,9 @@ source = "path:src/agent-skills/skills/research"
 [skills.read-web]
 source = "path:src/agent-skills/skills/read-web"
 
+[skills.retro]
+source = "path:src/agent-skills/skills/retro"
+
 [skills.reverse-engineer-anything]
 source = "path:src/agent-skills/skills/reverse-engineer-anything"
 

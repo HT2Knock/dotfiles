@@ -70,7 +70,7 @@ Every phase is done, and the finish condition passes on both machines:
 | Root steps with no section | mise tasks | `[tasks.bootstrap]` | `home/.config/mise/config.toml` |
 | Dotfiles | mise dot | `symlink-each` per group, `symlink` for a directory, `copy` for a rewritten file, `fnox` for a secret file | `home/`, `linux/`, `macos/` |
 | Agent skills, shared | mise skills | `[skills]` from `~/src/agent-skills` | `home/.config/mise/config.toml` |
-| Agent skills, work only | mise skills | a second `[skills]` set in a host-only file | `~/.config/mise/config.work.toml` on the Mac |
+| Agent skills, workspace only | workspace discovery | `.agents/skills` in the workspace | `~/work/airrlabs/adam/.agents/skills/` |
 | Secrets | fnox | age provider, one identity per machine | `home/.config/fnox/config.toml` (encrypted), `~/.config/age/keys.txt` (host only) |
 | Host-only values | mise | `config.local.toml`, never committed | `~/.config/mise/config.local.toml` |
 | Programs with an interactive installer | shell script | `scripts/install-user-tools.sh` | `packages/user-tools.txt`: `opencode`, `browse` |
@@ -118,7 +118,7 @@ dotfile_groups = ["home", "macos"]
 | Absent runtime state | The repository stays clean, gitleaks passes, and an app cannot write into git | Ignoring the files in `.gitignore` and living with them in the tree |
 | Absolute-path entries in a per-OS `opencode.json` | opencode loads `opencode.json` before `opencode.jsonc` and merges them, so the shared file stays portable | One file with per-host paths, or templates (kept as the fallback) |
 | Shared skills from `~/src/agent-skills` | Both machines already agree on the commit; drift came from `~/.agents` being a second clone | Per-machine skill copies |
-| Work skills in `~/src/work-skills` | Work content is a layer, and quitting must mean deleting files | Keeping them in the dotfiles repository or on a branch |
+| Workspace skills in the workspace | Work content stays with the workspace that uses it, and needs no global host file | Keeping them in the dotfiles repository or in a global skill list |
 | Secrets in `fnox` with one age identity per machine | The user's stated pain is secrets scattered across machines | Plain `.env` files, Keychain-only, or a secret per machine |
 | Comment ratchet covers every tracked file | The mise config holds the machine decisions, so comments there matter | Counting only code files |
 | Only Rex declared as a macOS app | The other apps are updated by the App Store, their vendor, or the work MDM; declaring them would fight that owner | Declaring every app in `/Applications` |
@@ -140,18 +140,15 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 30 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 30, plus the `fnox` skill
-  that the fnox tool ships, so `mise skills ls` counts 31 outside the work
-  environment.
+- Shared skills: 31 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 31, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 32.
 - `browse` and `read-web` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
-- `m365-connector` and `teams-browser` are work only: they drive the work
-  Microsoft account and the work repositories. They live in
-  `~/src/work-skills`, with a `[skills]` entry in
-  `~/.config/mise/config.work.toml` on the Mac. That file is host only. mise
-  loads it only when an environment selects it, so `miserc.local.toml` on that
-  machine sets `env = ["work"]`; that file is host only too.
+- `m365-connector` and `teams-browser` are workspace skills: they live in
+  `~/work/airrlabs/adam/.agents/skills/` and load only for sessions under
+  `adam`. The host-only `config.work.toml` and `miserc.local.toml` are removed;
+  `~/src/work-skills` keeps the `verify-remotely` archive only.
 - `prune = true` removes a link that is no longer declared. It never removes a
   real directory, so a first sync on a machine that still holds plain skill
   directories leaves them alone; move them to the source first.
@@ -203,15 +200,15 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
    with the repository's `browser` skill, and remove the knockon-only wording.
    `browse`, `read-web`: shared, in `agent-skills`.
 2. Create `~/src/work-skills` (private) with `m365-connector` and
-   `teams-browser`.
+   `teams-browser`; both later moved to `~/work/airrlabs/adam/.agents/skills/`.
 3. Add `config.work.toml` on the Mac with a `[skills]` entry for each work skill.
-   The file is host only.
+   The file was host only and is removed after the skills moved to the
+   workspace.
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
-5. Check: `mise skills ls` lists the shared set and the work skills on the Mac,
-   and the same shared set on knockon; `ls ~/.agents/skills` matches. The shared
-   set has 31 entries: the 30 declared here plus the `fnox` skill that fnox
-   ships.
+5. Check: `mise skills ls` lists the shared set on both machines;
+   `ls ~/.agents/skills` matches. The shared set has 32 entries: the 31
+   declared here plus the `fnox` skill that fnox ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
 

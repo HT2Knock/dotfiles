@@ -36,7 +36,7 @@ design and `docs/migration/inventory.md` for the current state of each machine.
 | macOS packages and defaults | `home/.config/mise/config.macos.toml` | same |
 | System files and services | `[bootstrap.*]` in the OS config | `mise bootstrap status`, `mise bootstrap` |
 | Shared skills | `~/src/agent-skills`, entries in `config.toml` | `mise skills ls`, `mise skills sync --global` |
-| Work skills | `~/src/work-skills`, host-only `~/.config/mise/config.work.toml` | same |
+| Workspace skills | workspace `.agents/skills`, for example `~/work/airrlabs/adam/.agents/skills` | `ls`, discovered per project |
 | Secrets | `fnox` | `fnox check`, `fnox get <KEY>` |
 | Host-only values | `~/.config/mise/config.local.toml` (never committed) | `mise` reads it automatically |
 | Utility scripts | `scripts/` | run from `~/dotfiles/scripts` or a service |
@@ -142,11 +142,11 @@ entry in `home/.config/mise/config.toml`:
 source = "path:src/agent-skills/skills/<name>"
 ```
 
-Then run `mise skills sync --global`. Work skills stay in `~/src/work-skills`
-and `~/.config/mise/config.work.toml`. Never commit the work config file.
-Stack-specific skills are listed in `home/.config/opencode/skill-stacks.json`
-and hidden in projects without a matching stack. A user-invoked skill sets
-`metadata.opencode/autoinvoke: false` and still loads with `@skill-id`.
+Then run `mise skills sync --global`. Workspace-specific skills live in the
+workspace that uses them, such as
+`~/work/airrlabs/adam/.agents/skills/`, and need no mise entry. A user-invoked
+skill sets `metadata.opencode/autoinvoke: false` and still loads with
+`@skill-id`.
 
 ### Change a secret
 
@@ -221,8 +221,8 @@ The AeroSpace config is at `macos/.config/aerospace/aerospace.toml` and uses
 - Both machines track `main` in `~/dotfiles`.
 - Shared group: 87 files. Linux group: 78 files. macOS group: 7 links and 1
   copy (the Vicinae settings copy).
-- Shared skills: 30 declared, 31 linked with the `fnox` skill. The Mac adds 2
-  work skills.
+- Shared skills: 31 declared, 32 linked with the `fnox` skill. Both machines
+  use the same set.
 - The Linux services `opencode.service`, `workout-coach.timer`, and
   `tet-100.timer` are covered by `mise run doctor`.
 - The remaining open items are in

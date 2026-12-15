@@ -24,7 +24,7 @@ lives. Both machines run `main`. The design and the phase list are in
 | System packages | `[bootstrap.packages]` | mise bootstrap |
 | System services and units | `[bootstrap.linux.systemd.units]`, `[bootstrap.macos.launchd]` | mise bootstrap |
 | Agent skills, shared | `[skills]` from `~/src/agent-skills` | mise skills |
-| Agent skills, work only | `config.work.toml` with a private source | mise skills |
+| Agent skills, workspace only | workspace `.agents/skills` | workspace discovery |
 | Secrets | `fnox.toml` with an age provider | fnox |
 | Host-only values | `config.local.toml`, never committed | mise |
 
@@ -81,9 +81,9 @@ lives. Both machines run `main`. The design and the phase list are in
   (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
-  source. 31 shared skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 31 include the
-  `fnox` skill that the fnox tool ships; the config declares 30.
+  source. 32 shared skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`. The 32 include the `fnox` skill that the fnox
+  tool ships; the config declares 31.
 - opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
   and 7 plugins load. The macOS-only entries live in
   `macos/.config/opencode/opencode.json`.
@@ -103,11 +103,9 @@ lives. Both machines run `main`. The design and the phase list are in
   taps a default GitHub tap on demand. `omar16100/atlassian-cli` serves a tool
   that `[tools]` owns.
 - Phase 2: `browse` and `read-web` live in `~/src/agent-skills`;
-  `m365-connector` and `teams-browser` live in a local-only git repository at
-  `~/src/work-skills`. `~/.config/mise/config.work.toml` declares the two work
-  skills, and `~/.config/mise/miserc.local.toml` selects the `work`
-  environment. Both are host files, never committed. The old `browser` skill is
-  deleted from the repository.
+  `m365-connector` and `teams-browser` live in
+  `~/work/airrlabs/adam/.agents/skills/`. The host work config and environment
+  selector are removed. The old `browser` skill is deleted from the repository.
 - Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
   identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
   returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`
@@ -147,9 +145,8 @@ lives. Both machines run `main`. The design and the phase list are in
   `reverse_engineer` server runs `~/.local/share/mise/shims/rea`. The Mac's
   opentunnel launchd agent was rewritten by `opentunnel up` and now runs the
   installed 0.7.0 binary.
-- `teams` is a symlink to the work skill script
-  `~/src/work-skills/skills/teams-browser/scripts/teams.mjs`. The migration
-  left it pointing at the deleted clone, so it was re-linked by hand.
+- `teams` is a symlink to the workspace skill script
+  `~/work/airrlabs/adam/.agents/skills/teams-browser/scripts/teams.mjs`.
 - `plannotator` stays installed on both machines and is not declared; it is no
   longer used.
 - vicinae 0.31.0 is `brew-cask:vicinae`. The `macos` group links `config.json`
