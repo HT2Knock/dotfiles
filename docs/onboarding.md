@@ -88,6 +88,7 @@ mise run doctor-remote macbook    # from knockon, if the ssh alias exists
 Useful checks:
 
 ```bash
+mise bootstrap --dry-run
 mise bootstrap status
 mise bootstrap packages status --missing
 mise skills ls
@@ -149,6 +150,39 @@ and `~/.config/mise/config.work.toml`. Never commit the work config file.
 Use `fnox` and keep the plaintext out of the repository. The encrypted entry
 lives in `home/.config/fnox/config.toml`. Run `fnox check`. If a program reads a
 secret file, declare it with `mode = "fnox"` and run `mise dot apply`.
+
+## Linux packages
+
+- Run package commands one at a time. A second pacman process fails on the
+  database lock.
+- The agent shell has no TTY. Pass `--noconfirm` to paru, so pacman
+  confirmation prompts do not block.
+- Use `paru -Syu` for an upgrade. `paru -Sy` or `pacman -Sy` alone starts a
+  partial upgrade, which breaks an Arch system.
+- Set the shell timeout to at least 1800000 ms for `paru` and `makepkg`. The
+  password dialog and a build take longer than the 120 s default.
+- The paru elevation path is `/usr/local/bin/sudo-gui`. Read the password
+  dialog before you approve it.
+
+## Verification by change type
+
+Use the narrowest check that covers the change, before you commit.
+
+| Change | Check |
+| --- | --- |
+| Neovim Lua (`home/.config/nvim/**/*.lua`) | `cd home/.config/nvim && stylua --check .` |
+| Neovim config load | `nvim --headless +'checkhealth' +qa` |
+| LSP config (`home/.config/nvim/lsp/*.lua`) | `nvim --headless +'lua vim.lsp.enable({"lua_ls", "gopls"})' +qa` |
+| Single Lua file syntax | `luac -p <file>` |
+| Shell scripts (`scripts/*.sh`, `arch_post_install.sh`) | `bash -n <file>`, then `shellcheck <file>` |
+| Zsh (`home/.config/zsh/**`) | `zsh -i -c 'echo "Zsh config OK"'` |
+| tmux (`home/.config/tmux/tmux.conf`) | `tmux -f home/.config/tmux/tmux.conf start-server \; kill-server` |
+| JSON | `python3 -m json.tool <file> > /dev/null` |
+| YAML | `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" <file>` |
+| TOML | `cd ~ && mise fmt --check` |
+| mise config, packages, or skills | `mise bootstrap packages status`, then `mise dot diff` |
+| A new dotfile | `git add <file>`, then `mise dot diff` and `mise dot apply` |
+| Hyprland, Waybar, swaync, Ghostty, themes | Reload the app and check it visually. No headless check exists. |
 
 ## Rules that prevent drift
 
