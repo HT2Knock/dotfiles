@@ -37,10 +37,10 @@ lives. Both machines run `main`. The design and the phase list are in
 - Packages: 292 entries in `[bootstrap.packages]`, all installed. The tools that
   `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
   `atlassian-cli`, `gcx`) are not declared there.
-- Skills: 29 declared in `[skills]` and linked into `~/.agents/skills` and
+- Skills: 30 declared in `[skills]` and linked into `~/.agents/skills` and
   `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
   (`atlassian-cli`, `gcx`) left the shared repository for the work workspace.
-  30 skills link with the `fnox` skill.
+  31 skills link with the `fnox` skill.
 - Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
   `home/.config/fnox/config.toml`, encrypted to an age identity at
   `~/.config/age/keys.txt` with mode `0600`. `opencode.service` starts through
@@ -81,9 +81,9 @@ lives. Both machines run `main`. The design and the phase list are in
   (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
-  source. 30 shared skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 30 include the
-  `fnox` skill that the fnox tool ships; the config declares 29.
+  source. 31 shared skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 31 include the
+  `fnox` skill that the fnox tool ships; the config declares 30.
 - opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
   and 7 plugins load. The macOS-only entries live in
   `macos/.config/opencode/opencode.json`.

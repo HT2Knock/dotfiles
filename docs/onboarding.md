@@ -144,6 +144,9 @@ source = "path:src/agent-skills/skills/<name>"
 
 Then run `mise skills sync --global`. Work skills stay in `~/src/work-skills`
 and `~/.config/mise/config.work.toml`. Never commit the work config file.
+Stack-specific skills are listed in `home/.config/opencode/skill-stacks.json`
+and hidden in projects without a matching stack. A user-invoked skill sets
+`metadata.opencode/autoinvoke: false` and still loads with `@skill-id`.
 
 ### Change a secret
 
@@ -218,7 +221,7 @@ The AeroSpace config is at `macos/.config/aerospace/aerospace.toml` and uses
 - Both machines track `main` in `~/dotfiles`.
 - Shared group: 87 files. Linux group: 78 files. macOS group: 7 links and 1
   copy (the Vicinae settings copy).
-- Shared skills: 29 declared, 30 linked with the `fnox` skill. The Mac adds 2
+- Shared skills: 30 declared, 31 linked with the `fnox` skill. The Mac adds 2
   work skills.
 - The Linux services `opencode.service`, `workout-coach.timer`, and
   `tet-100.timer` are covered by `mise run doctor`.

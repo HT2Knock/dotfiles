@@ -162,6 +162,9 @@ source = "path:src/agent-skills/skills/unslop"
 [skills.use-modern-go]
 source = "path:src/agent-skills/skills/use-modern-go"
 
+[skills.vercel-react-best-practices]
+source = "path:src/agent-skills/skills/vercel-react-best-practices"
+
 [skills.web-design-guidelines]
 source = "path:src/agent-skills/skills/web-design-guidelines"
 

@@ -140,9 +140,9 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 29 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 29, plus the `fnox` skill
-  that the fnox tool ships, so `mise skills ls` counts 30 outside the work
+- Shared skills: 30 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 30, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 31 outside the work
   environment.
 - `browse` and `read-web` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
@@ -210,7 +210,7 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
    `mise skills sync --global`.
 5. Check: `mise skills ls` lists the shared set and the work skills on the Mac,
    and the same shared set on knockon; `ls ~/.agents/skills` matches. The shared
-   set has 30 entries: the 29 declared here plus the `fnox` skill that fnox
+   set has 31 entries: the 30 declared here plus the `fnox` skill that fnox
    ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.

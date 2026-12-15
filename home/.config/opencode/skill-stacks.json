@@ -1,0 +1,10 @@
+{
+  "skills": {
+    "use-modern-go": ["go"],
+    "fallow": ["js"],
+    "modern-web-guidance": ["web"],
+    "web-design-guidelines": ["web"],
+    "checklist-design": ["web"],
+    "vercel-react-best-practices": ["react"]
+  }
+}
