@@ -35,6 +35,29 @@ test("drops a blocked file in a subdirectory", () => {
   expect(out).not.toContain("sub")
 })
 
+test("drops pim clones and keeps pim-ui", () => {
+  const patterns = [
+    BLOCKED,
+    "/Users/ht2knock/work/airrlabs/adam/pim-adam*",
+    "/Users/ht2knock/work/airrlabs/adam/pim-[0-9]*",
+    "/Users/ht2knock/work/airrlabs/adam/ws.ADAM-1005",
+  ]
+  const text =
+    block(`${BLOCKED}/AGENTS.md`, "blocked rule") +
+    block("/Users/ht2knock/work/airrlabs/adam/pim-adam1343/AGENTS.md", "adam rule") +
+    block("/Users/ht2knock/work/airrlabs/adam/pim-1221/AGENTS.md", "numeric rule") +
+    block("/Users/ht2knock/work/airrlabs/adam/ws.ADAM-1005/AGENTS.md", "ws rule") +
+    block("/Users/ht2knock/work/airrlabs/adam/pim-ui-adam1343/AGENTS.md", "ui rule")
+
+  const out = strip_blocked(text, patterns)
+
+  expect(out).not.toContain("blocked rule")
+  expect(out).not.toContain("adam rule")
+  expect(out).not.toContain("numeric rule")
+  expect(out).not.toContain("ws rule")
+  expect(out).toContain("ui rule")
+})
+
 test("leaves text with no instruction block unchanged", () => {
   const text = "You are an agent.\n\n## Harness\n- rule"
   expect(strip_blocked(text, LIST)).toBe(text)

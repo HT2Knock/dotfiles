@@ -9,7 +9,7 @@
 //   <content>
 //
 // The plugin matches each block by its file path and drops the blocked ones.
-// The host file holds one repository path per line.
+// The host file holds one repository path or path glob per line.
 //
 // A silent failure here costs about 3,000 tokens on every request, so setup
 // runs a self test and the hook reports a leaked path once.
@@ -34,11 +34,38 @@ function load_blocked() {
 
 const BLOCKED_REPOS = load_blocked();
 
-function is_blocked(file_path, blocked) {
-  return blocked.some(
-    (repo) =>
-      file_path === `${repo}/AGENTS.md` || file_path.startsWith(`${repo}/`),
-  );
+function escape_regex(text) {
+  return text.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function glob_pattern(pattern) {
+  let out = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const char = pattern[i];
+    if (char === "*") {
+      out += "[^/]*";
+      continue;
+    }
+    if (char === "[") {
+      const end = pattern.indexOf("]", i + 1);
+      if (end !== -1) {
+        out += pattern.slice(i, end + 1);
+        i = end;
+        continue;
+      }
+    }
+    out += escape_regex(char);
+  }
+  return out;
+}
+
+export function is_blocked(file_path, blocked = BLOCKED_REPOS) {
+  return blocked.some((repo) => {
+    if (repo.includes("*")) {
+      return new RegExp(`^${glob_pattern(repo)}/`).test(file_path);
+    }
+    return file_path === `${repo}/AGENTS.md` || file_path.startsWith(`${repo}/`);
+  });
 }
 
 // Returns the text with every instruction block for a blocked repository removed.
@@ -70,7 +97,15 @@ export function strip_blocked(text, blocked = BLOCKED_REPOS) {
 // Returns a blocked path that survived the strip, or null. A hit means the
 // instruction format changed and the strip no longer matches.
 export function find_leak(text, blocked = BLOCKED_REPOS) {
-  return blocked.find((repo) => text.includes(repo)) ?? null;
+  for (const repo of blocked) {
+    if (repo.includes("*")) {
+      const match = text.match(new RegExp(glob_pattern(repo)));
+      if (match) return match[0];
+    } else if (text.includes(repo)) {
+      return repo;
+    }
+  }
+  return null;
 }
 
 // Fails setup when the strip logic breaks, instead of sending the blocked file
@@ -105,6 +140,17 @@ export function self_test() {
   }
   if (find_leak(`text with ${test_repo} inside`, [test_repo]) === null) {
     throw new Error("block-repo-instructions: leak check did not fire");
+  }
+  const glob_repo = "/test/work/repo-*";
+  const glob_out = strip_blocked(
+    `${MARKER}/test/work/repo-clone/AGENTS.md\nclone rule\n`,
+    [glob_repo],
+  );
+  if (glob_out.includes("clone rule")) {
+    throw new Error("block-repo-instructions: glob did not strip the clone");
+  }
+  if (find_leak("at /test/work/repo-clone/AGENTS.md", [glob_repo]) === null) {
+    throw new Error("block-repo-instructions: glob leak check did not fire");
   }
 }
 
