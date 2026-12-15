@@ -24,6 +24,21 @@ test("strips only the listed server", () => {
   expect(out).toContain("browse prose")
 })
 
+test("strips the reverse_engineer procedure", () => {
+  const text = [
+    "<mcp_instructions>",
+    block("browse", "browse prose"),
+    block("reverse_engineer", "report (Codex: mcp_servers.<server>.tool_timeout_sec)"),
+    "</mcp_instructions>",
+  ].join("\n")
+
+  const out = strip_server(text, "reverse_engineer")
+
+  expect(out).not.toContain("Codex")
+  expect(out).not.toContain('name="reverse_engineer"')
+  expect(out).toContain("browse prose")
+})
+
 test("leaves text without the server unchanged", () => {
   const text = "<mcp_instructions>\nno servers here\n</mcp_instructions>"
   expect(strip_server(text, "library_docs")).toBe(text)

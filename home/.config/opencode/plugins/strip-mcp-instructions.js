@@ -11,7 +11,7 @@
 // is the booster anti-pattern in JT-notes/tech/opencode-harness-audit.md. The
 // namespace name carries the offer instead.
 
-const STRIPPED = ["library_docs", "context7"];
+const STRIPPED = ["library_docs", "context7", "reverse_engineer"];
 
 export function strip_server(text, name) {
   const open = `<server name="${name}">`;
