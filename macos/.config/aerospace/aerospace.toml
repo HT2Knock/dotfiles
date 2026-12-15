@@ -1,7 +1,9 @@
+config-version = 2
 after-login-command = []
 after-startup-command = []
 
 start-at-login = true
+persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
