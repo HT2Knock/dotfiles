@@ -5,7 +5,7 @@ Wants=opencode.service
 
 [Service]
 Type=oneshot
-Environment=PATH=/usr/bin:/usr/local/bin:/home/t2knock/.local/bin:/home/t2knock/.bun/bin:/home/t2knock/go/bin:/home/t2knock/.cargo/bin:/usr/local/sbin:/bin
+Environment=PATH=%h/.opencode/bin:%h/.local/bin:%h/.local/share/mise/shims:%h/.bun/bin:%h/go/bin:%h/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=%h/JT-notes
 ExecStart=%h/dotfiles/scripts/tet-100.sh
 TimeoutStartSec=15min

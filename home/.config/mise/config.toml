@@ -251,6 +251,13 @@ check secrets-tree gitleaks dir --no-banner --redact "$HOME/dotfiles"
 check secrets-plaintext bash -c '! test -e "$HOME/.zshenv.local" && ! test -e "$HOME/.secrets/opencode-env.zsh"'
 check history-secrets gitleaks git --no-banner --redact --exit-code 1 "$HOME/dotfiles"
 
+if [[ "$(uname -s)" == Linux ]]; then
+  check opencode-service systemctl --user is-active --quiet opencode.service
+  check workout-timer systemctl --user is-active --quiet workout-coach.timer
+  check workout-coach bash -c '! systemctl --user is-failed --quiet workout-coach.service'
+  check tet-100-timer systemctl --user is-active --quiet tet-100.timer
+fi
+
 skill_rows="$(mise skills ls 2>/dev/null || true)"
 linked="$(awk 'NF { n++ } END { print n + 0 }' <<<"$skill_rows")"
 missing_links=0

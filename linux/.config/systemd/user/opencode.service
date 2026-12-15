@@ -9,7 +9,7 @@ Environment=PATH=%h/.opencode/bin:%h/.local/bin:%h/.local/share/mise/shims:%h/.b
 # The Exa websearch key comes from fnox, which decrypts the age value in
 # ~/.config/fnox/config.toml with the identity at ~/.config/age/keys.txt.
 ExecStart=%h/.local/share/mise/shims/fnox exec -- %h/.opencode/bin/opencode serve --service
-Restart=always
+Restart=on-failure
 RestartSec=5
 WorkingDirectory=%h
 
