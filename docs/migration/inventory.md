@@ -37,10 +37,10 @@ lives. Both machines run `main`. The design and the phase list are in
 - Packages: 292 entries in `[bootstrap.packages]`, all installed. The tools that
   `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
   `atlassian-cli`, `gcx`) are not declared there.
-- Skills: 32 declared in `[skills]` and linked into `~/.agents/skills` and
+- Skills: 29 declared in `[skills]` and linked into `~/.agents/skills` and
   `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
   (`atlassian-cli`, `gcx`) left the shared repository for the work workspace.
-  After phases 1 to 4 the set is 34 declared, 35 linked with the fnox skill.
+  30 skills link with the `fnox` skill.
 - Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
   `home/.config/fnox/config.toml`, encrypted to an age identity at
   `~/.config/age/keys.txt` with mode `0600`. `opencode.service` starts through
@@ -81,9 +81,9 @@ lives. Both machines run `main`. The design and the phase list are in
   (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
-  source. 35 shared skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`, plus 3 work skills on the Mac. The 35 include the
-  `fnox` skill that the fnox tool ships; the config declares 34.
+  source. 30 shared skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`, plus 2 work skills on the Mac. The 30 include the
+  `fnox` skill that the fnox tool ships; the config declares 29.
 - opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
   and 7 plugins load. The macOS-only entries live in
   `macos/.config/opencode/opencode.json`.
@@ -102,13 +102,12 @@ lives. Both machines run `main`. The design and the phase list are in
   `rtk-ai/tap`, `y3owk1n/tap`), because no declared package needs them and mise
   taps a default GitHub tap on demand. `omar16100/atlassian-cli` serves a tool
   that `[tools]` owns.
-- Phase 2: `browse` and `firecrawl-local` live in `~/src/agent-skills` at
-  `117a9c8`; `m365-connector`, `teams-browser`, and `verify-remotely` live in a
-  local-only git repository at `~/src/work-skills`.
-  `~/.config/mise/config.work.toml` declares the three work skills, and
-  `~/.config/mise/miserc.local.toml` selects the `work` environment. Both are
-  host files, never committed. The old `browser` skill is deleted from the
-  repository.
+- Phase 2: `browse` and `read-web` live in `~/src/agent-skills`;
+  `m365-connector` and `teams-browser` live in a local-only git repository at
+  `~/src/work-skills`. `~/.config/mise/config.work.toml` declares the two work
+  skills, and `~/.config/mise/miserc.local.toml` selects the `work`
+  environment. Both are host files, never committed. The old `browser` skill is
+  deleted from the repository.
 - Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
   identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
   returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`
@@ -126,10 +125,10 @@ lives. Both machines run `main`. The design and the phase list are in
   or to an app that writes its own agent (`atuin`, `opentunnel`, `rex`,
   OneDrive, NinjaRMM). `mise run doctor-remote <host>` checks either machine
   from the other; it exits 255 when the host is unreachable.
-- Phase 6: `verify-remotely` (renamed from `verify-on-mac`) takes the host as an
-  argument and defaults to `macbook`. It lives in `~/src/work-skills` as a work
-  skill, and its repo table uses the current paths. `wip-handoff` names a source
-  host and a target host, and puts neither in the handoff document.
+- Phase 6: `wip-handoff` names a source host and a target host, and puts
+  neither in the handoff document. `verify-remotely` was removed from the work
+  skills in the December 2026 skill audit; its source stays in
+  `~/src/work-skills/archive/`.
 - The plaintext `~/.zshenv.local` is gone on both machines. `fnox` is the only
   source for `EXA_API_KEY`, and `mise run doctor` fails if the file returns.
 - Homebrew, fnm, and Mason no longer own a tool that `[tools]` owns. The mise

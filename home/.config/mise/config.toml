@@ -90,9 +90,6 @@ prune = true
 [skills.autonomous-run]
 source = "path:src/agent-skills/skills/autonomous-run"
 
-[skills.blast-radius]
-source = "path:src/agent-skills/skills/blast-radius"
-
 [skills.browse]
 source = "path:src/agent-skills/skills/browse"
 
@@ -111,17 +108,11 @@ source = "path:src/agent-skills/skills/codebase-design"
 [skills.create-verification-skill]
 source = "path:src/agent-skills/skills/create-verification-skill"
 
-[skills.diagnosing-bugs]
-source = "path:src/agent-skills/skills/diagnosing-bugs"
+[skills.debug-loop]
+source = "path:src/agent-skills/skills/debug-loop"
 
 [skills.fallow]
 source = "path:src/agent-skills/skills/fallow"
-
-[skills.firecrawl-local]
-source = "path:src/agent-skills/skills/firecrawl-local"
-
-[skills.fix-pr]
-source = "path:src/agent-skills/skills/fix-pr"
 
 [skills.grilling]
 source = "path:src/agent-skills/skills/grilling"
@@ -144,8 +135,8 @@ source = "path:src/agent-skills/skills/prototype"
 [skills.research]
 source = "path:src/agent-skills/skills/research"
 
-[skills.retro]
-source = "path:src/agent-skills/skills/retro"
+[skills.read-web]
+source = "path:src/agent-skills/skills/read-web"
 
 [skills.reverse-engineer-anything]
 source = "path:src/agent-skills/skills/reverse-engineer-anything"
@@ -165,17 +156,11 @@ source = "path:src/agent-skills/skills/socratic-tutor"
 [skills.technical-writing]
 source = "path:src/agent-skills/skills/technical-writing"
 
-[skills.to-tickets]
-source = "path:src/agent-skills/skills/to-tickets"
-
 [skills.unslop]
 source = "path:src/agent-skills/skills/unslop"
 
 [skills.use-modern-go]
 source = "path:src/agent-skills/skills/use-modern-go"
-
-[skills.vercel-react-best-practices]
-source = "path:src/agent-skills/skills/vercel-react-best-practices"
 
 [skills.web-design-guidelines]
 source = "path:src/agent-skills/skills/web-design-guidelines"

@@ -140,13 +140,14 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 34 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 34, plus the `fnox` skill
-  that the fnox tool ships, so `mise skills ls` counts 35.
-- `browse` and `firecrawl-local` are global: they drive the browser and a local
+- Shared skills: 29 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 29, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 30 outside the work
+  environment.
+- `browse` and `read-web` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
-- `m365-connector`, `teams-browser`, and `verify-remotely` are work only: they
-  drive the work Microsoft account and the work repositories. They live in
+- `m365-connector` and `teams-browser` are work only: they drive the work
+  Microsoft account and the work repositories. They live in
   `~/src/work-skills`, with a `[skills]` entry in
   `~/.config/mise/config.work.toml` on the Mac. That file is host only. mise
   loads it only when an environment selects it, so `miserc.local.toml` on that
@@ -200,16 +201,17 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
 
 1. Add `browse` to `~/src/agent-skills/skills/browse`: merge the Mac's version
    with the repository's `browser` skill, and remove the knockon-only wording.
-   `browse`, `firecrawl-local`: shared, in `agent-skills`.
+   `browse`, `read-web`: shared, in `agent-skills`.
 2. Create `~/src/work-skills` (private) with `m365-connector` and
    `teams-browser`.
 3. Add `config.work.toml` on the Mac with a `[skills]` entry for each work skill.
    The file is host only.
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
-5. Check: `mise skills ls` lists the shared set and 3 work skills on the Mac, and
-   the same shared set on knockon; `ls ~/.agents/skills` matches. The shared set
-   has 35 entries: the 34 declared here plus the `fnox` skill that fnox ships.
+5. Check: `mise skills ls` lists the shared set and the work skills on the Mac,
+   and the same shared set on knockon; `ls ~/.agents/skills` matches. The shared
+   set has 30 entries: the 29 declared here plus the `fnox` skill that fnox
+   ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
 
@@ -248,8 +250,8 @@ inventory.
 
 ### Phase 6: verify and hand off between machines (done)
 
-- `verify-remotely` takes the host as an argument, with `macbook` as the
-  default.
+- `verify-remotely` was removed from the work skills in the December 2026
+  skill audit; its source stays in `~/src/work-skills/archive/`.
 - `wip-handoff` names a source host and a target host, and puts neither in the
   handoff document. The snapshot stays a git commit, so a repository with no
   remote gets a bare repository on the target instead of a zip copy.

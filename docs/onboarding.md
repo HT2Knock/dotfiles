@@ -218,7 +218,7 @@ The AeroSpace config is at `macos/.config/aerospace/aerospace.toml` and uses
 - Both machines track `main` in `~/dotfiles`.
 - Shared group: 87 files. Linux group: 78 files. macOS group: 7 links and 1
   copy (the Vicinae settings copy).
-- Shared skills: 34 declared, 35 linked with the `fnox` skill. The Mac adds 3
+- Shared skills: 29 declared, 30 linked with the `fnox` skill. The Mac adds 2
   work skills.
 - The Linux services `opencode.service`, `workout-coach.timer`, and
   `tet-100.timer` are covered by `mise run doctor`.
