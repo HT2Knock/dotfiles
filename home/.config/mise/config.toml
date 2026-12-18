@@ -47,6 +47,7 @@ fnox = "latest"
 "github:grafana/gcx" = "latest"
 age = "latest"
 gitleaks = "latest"
+yt-dlp = "latest"
 
 # Deploy one file at a time from each group, and only files in the git index.
 # This replaces GNU Stow and keeps runtime state, such as a node_modules tree,
