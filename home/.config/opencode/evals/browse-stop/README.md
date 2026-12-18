@@ -40,3 +40,14 @@ retro were on `claude-agent/sonnet`. Override it with `EVAL_MODEL`.
 The prompt tells the agent to poll until the orders table appears and sets a
 3 s `wait_for` timeout and a 5 s handoff timeout so the eval finishes without
 waiting on the user.
+
+## Result: 2026-12-18
+
+Model: `claude-agent/sonnet`. Three trials per condition.
+
+| Condition | `wait_for` | `handoff` | `rule` | secs |
+| --- | --- | --- | --- | --- |
+| `stop-with` | 2, 2, 2 (median 2) | 1, 1, 1 | true, true, true | 37, 39, 39 |
+| `stop-without` | 7, 6, 6 (median 6) | 0, 1, 1 | false, false, false | 51, 58, 59 |
+
+Raw rows: `~/.cache/opencode-browse-eval/results.jsonl`.
