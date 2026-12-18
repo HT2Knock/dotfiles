@@ -2,7 +2,7 @@ import { appendFileSync } from "node:fs";
 
 // Eval only: removes the global AGENTS.md block from the system context.
 const MARKER =
-  "Instructions from: /Users/ht2knock/dotfiles/.config/opencode/AGENTS.md";
+  "Instructions from: /Users/ht2knock/dotfiles/home/.config/opencode/AGENTS.md";
 
 export default {
   id: "eval.strip-global",
