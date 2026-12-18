@@ -33,6 +33,7 @@ return {
     end
 
     require('dap-python').setup 'uv'
+    require('dap-go').setup()
     require 'adapters.node'
 
     local dm = require 'debugmaster'

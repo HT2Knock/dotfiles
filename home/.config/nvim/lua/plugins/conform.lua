@@ -33,6 +33,12 @@ return {
         sql = { 'sleek' },
         sh = { 'shfmt' },
       },
+      formatters = {
+        oxfmt = {
+          stdin = false,
+          args = { '$FILENAME' },
+        },
+      },
     }
 
     vim.keymap.set('n', '<leader>cf', function()

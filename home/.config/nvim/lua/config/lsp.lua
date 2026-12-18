@@ -38,7 +38,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local client = vim.lsp.get_client_by_id(event.data.client_id)
 
     -- harper-ls is a prose linter. Keep it on the personal notes only.
-    if client and client.name == 'harper_ls' and not require('config.notes').is_note() then
+    if client and client.name == 'harper_ls' and not require('config.notes').is_note(vim.api.nvim_buf_get_name(event.buf)) then
       client:stop(true)
       return
     end

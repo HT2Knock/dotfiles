@@ -19,10 +19,14 @@ function M.set(state)
   vim.lsp.enable('harper_ls', state)
 
   if state then
+    local notes = require 'config.notes'
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       local filetype = vim.bo[buf].filetype
       if vim.api.nvim_buf_is_loaded(buf) and (filetype == 'markdown' or filetype == 'text') and not vim.bo[buf].modified then
-        vim.lsp.start(vim.lsp.config['harper_ls'], { bufnr = buf })
+        local config = vim.deepcopy(vim.lsp.config['harper_ls'])
+        local name = vim.api.nvim_buf_get_name(buf)
+        config.root_dir = notes.is_note(name) and notes.dir:gsub('/$', '') or vim.fs.root(buf, config.root_markers)
+        vim.lsp.start(config, { bufnr = buf })
       end
     end
   else

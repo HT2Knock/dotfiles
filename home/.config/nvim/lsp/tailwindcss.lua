@@ -5,7 +5,6 @@ return {
     'html',
     'css',
     'less',
-    'postcss',
     'sass',
     'scss',
     'javascript',
