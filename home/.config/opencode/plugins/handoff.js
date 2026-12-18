@@ -18,6 +18,8 @@ const TASK_PATTERN = /(?!UTF-|ISO-|RFC-|IEEE-|ANSI-)[A-Z]{2,}-\d+/
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const AUTHOR = ["-c", "user.name=opencode-handoff", "-c", "user.email=handoff@localhost"]
 const ACTIONS = ["read", "write", "list", "close", "note", "status"]
+const LOCK_PATTERN = /index\.lock|another git process|cannot lock ref|Unable to create '.*\.lock'/
+const LOCK_RETRY_DELAYS_MS = [50, 100, 200, 400, 800]
 
 const GITLEAKS_CONFIG = `title = "handoff store"
 
@@ -122,6 +124,20 @@ async function spawn(command, args, { input, timeout = 15_000 } = {}) {
 const git = (cwd, args, options) => spawn("git", ["-C", cwd, ...args], options)
 const storeGit = (args, options) => spawn("git", ["-C", STORE, ...AUTHOR, ...args], options)
 
+function isLockFailure(result) {
+  return result.code !== 0 && LOCK_PATTERN.test(`${result.stderr}\n${result.stdout}`)
+}
+
+async function retryLock(run) {
+  let result = await run()
+  for (const delay of LOCK_RETRY_DELAYS_MS) {
+    if (!isLockFailure(result)) return result
+    await Bun.sleep(delay)
+    result = await run()
+  }
+  return result
+}
+
 function failed(step, result) {
   return new Refusal(`${step} failed: ${(result.stderr || result.stdout).trim().split("\n")[0]}`)
 }
@@ -148,8 +164,8 @@ async function ensureStore() {
 async function trackConfig() {
   const tracked = await storeGit(["ls-files", "--error-unmatch", ".gitleaks.toml"])
   if (tracked.code === 0) return
-  await storeGit(["add", "--", ".gitleaks.toml"])
-  const result = await storeGit(["commit", "-q", "-m", "init: gitleaks config", "--", ".gitleaks.toml"])
+  await retryLock(() => storeGit(["add", "--", ".gitleaks.toml"]))
+  const result = await retryLock(() => storeGit(["commit", "-q", "-m", "init: gitleaks config", "--", ".gitleaks.toml"]))
   if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) throw failed("git commit .gitleaks.toml", result)
 }
 
@@ -376,16 +392,21 @@ function safeJson(text) {
 }
 
 async function commit(files, message) {
-  const add = await storeGit(["add", "--", ...files])
-  if (add.code !== 0) throw failed("git add", add)
-  const result = await storeGit(["commit", "-q", "-m", message, "--", ...files])
-  if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) {
-    await storeGit(["reset", "-q", "--", ...files])
-    throw failed("git commit", result)
-  }
+  const run = writeQueue.then(async () => {
+    const add = await retryLock(() => storeGit(["add", "--", ...files]))
+    if (add.code !== 0) throw failed("git add", add)
+    const result = await retryLock(() => storeGit(["commit", "-q", "-m", message, "--", ...files]))
+    if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) {
+      await storeGit(["reset", "-q", "--", ...files])
+      throw failed("git commit", result)
+    }
+  })
+  writeQueue = run.catch(() => {})
+  await run
   pushQueue = pushQueue.then(push, push)
 }
 
+let writeQueue = Promise.resolve()
 let pushQueue = Promise.resolve()
 
 async function head() {

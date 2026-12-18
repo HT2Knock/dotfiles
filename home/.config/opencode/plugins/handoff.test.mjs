@@ -127,6 +127,29 @@ test("a write reopens a closed note", async () => {
   expect(storeGit("show", "HEAD:pim/stray-check.md")).toContain('status: "open"')
 })
 
+test("retries a commit when the git index lock clears", async () => {
+  const lock = path.join(store, ".git/index.lock")
+  writeFileSync(lock, "held")
+  const timer = setTimeout(() => rmSync(lock, { force: true }), 120)
+  try {
+    const out = await main.call({ action: "write", task: "lock-test", title: "Lock test", body: body() })
+    expect(out).toContain("Wrote")
+    expect(storeGit("show", "HEAD:pim/lock-test.md")).toContain("Fix deadlocks.")
+  } finally {
+    clearTimeout(timer)
+    rmSync(lock, { force: true })
+  }
+})
+
+test("serializes concurrent commits", async () => {
+  const tasks = [1, 2, 3, 4].map((n) => `parallel-${n}`)
+  const outs = await Promise.all(
+    tasks.map((task) => main.call({ action: "write", task, title: task, body: body() })),
+  )
+  for (const out of outs) expect(out).toContain("Wrote")
+  for (const task of tasks) expect(storeGit("show", `HEAD:pim/${task}.md`)).toBeTruthy()
+})
+
 const noteText = (task) => storeGit("show", `HEAD:pim/${task}.md`)
 const commitCount = () => Number(storeGit("rev-list", "--count", "HEAD").trim())
 
