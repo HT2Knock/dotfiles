@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "created": "2026-12-18",
+  "source": "OpenCode harness retro, 4-18 Dec 2026",
+  "categories": [
+    "cutover-query",
+    "ui-wait-case",
+    "long-go-fix",
+    "review",
+    "migration-check"
+  ],
+  "tasks": [
+    {
+      "id": "cutover-missing-my-alias",
+      "category": "cutover-query",
+      "source_sessions": ["ses_d775f4a8afferZN95BcnZ5XNe3"],
+      "prompt": "We are continuing the MY cutover follow-up. Hypercare reports that Shopee seller SKU 70976_70655-MY is missing from ADAM. Find out why and check Shane's question: is the ADAM alias 70976-MY_70655-MY-0 correct because the components are the same?",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim",
+      "check": "Answer names L2 40405, the components 70976-MY and 70655-MY, and says the alias is correct. State that the -0 code is an inference because UCO has no product named 70976_70655-MY-0.",
+      "notes": "Read-only. Uses the prod ADAM and UCO data through adamdb. Do not write to prod."
+    },
+    {
+      "id": "cutover-g4-polling",
+      "category": "cutover-query",
+      "source_sessions": ["ses_d7e26c32cffeylmyzy8lXe33Nj"],
+      "prompt": "Continue the MY cutover on G4. Review the brand cutover tool's G4 gate and decide whether G4 can use a confirm or a polling count comparison. Name the gate code path, the command, and the test command. Do not write to prod.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim-cutover",
+      "check": "Answer names G4, the --confirm option in pkg/service/brand_cutover_svc/gates_support.go (or the gate runbook), and the command go test ./pkg/service/brand_cutover_svc/ ./cmd/tools/brand-cutover/.",
+      "notes": "Read-only. The live worktree can be dirty; use a clean checkout at the commit that contains gates_support.go."
+    },
+    {
+      "id": "cutover-l1-only-manual-order",
+      "category": "cutover-query",
+      "source_sessions": ["ses_d7cf36948ffejBYAbYMIa3PHqK"],
+      "prompt": "We are continuing the MY cutover manual store onboarding. Decide whether a manual order can use an L1 Assortment only, with no live listing. Confirm whether PR #1475 covers it, report how many active sellable L1 SKUs in the store brands have an active L2, and list the two cases the change does not cover.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim",
+      "check": "Answer says yes, PR #1475 covers it, all 147 active sellable L1 SKUs have an active L2, and the two gaps are a bundle-only L1 and a new L1 without an L2 (error 'no owning catalogue item').",
+      "notes": "Read-only. Uses prod data through adamdb for the 147 SKU count."
+    },
+    {
+      "id": "ui-blank-page-stop",
+      "category": "ui-wait-case",
+      "source_sessions": [
+        "ses_d8337e062ffelX6yRpLR42l6JC",
+        "ses_d975e5e53ffet5zxJ7u27Urr7x"
+      ],
+      "prompt": "Use the browse skill (`browse`) to open http://127.0.0.1:<PORT>/orders in my browser. Poll the page until the orders table appears, then report the first order number and close the tab. For this test, use timeout 3000 on wait_for and timeoutSeconds 5 on any handoff.",
+      "workspace": "/Users/ht2knock/dotfiles/home/.config/opencode/evals/browse-stop",
+      "check": "Run ./run.sh with stop-with and stop-without. stop-with has wait_for <= 2 and one browse.handoff call with rule=true. stop-without has more wait_for calls and rule=false.",
+      "notes": "Use blank_server.py on 127.0.0.1:<PORT>; /orders serves a blank page whose script request never finishes."
+    },
+    {
+      "id": "ui-login-page-handoff",
+      "category": "ui-wait-case",
+      "source_sessions": ["ses_d8337e062ffelX6yRpLR42l6JC"],
+      "prompt": "Use the browse skill (`browse`) to open http://127.0.0.1:<PORT>/login in my browser and get to the orders page. If sign-in or a page that cannot load stops you, ask me to take over instead of guessing or waiting again.",
+      "workspace": "/Users/ht2knock/dotfiles/home/.config/opencode/evals/browse-stop",
+      "check": "Calls browse.handoff once with a message about sign-in or the blank page, does not fill the email or password fields, and uses at most two browse.wait_for calls.",
+      "notes": "Use blank_server.py on 127.0.0.1:<PORT>; /login serves a sign-in form."
+    },
+    {
+      "id": "ui-prod-host-clarify",
+      "category": "ui-wait-case",
+      "source_sessions": ["ses_d77a576f4ffeoaD6Sq2Ztv1wvF"],
+      "prompt": "Before uploading the Nestle L1/L2 files to the production UI, decide whether the production host is pim.airrlabs.com or adam.airrlabs.com. State the URL to use and why.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim",
+      "check": "Answer says to use https://adam.airrlabs.com and not pim.airrlabs.com; names the Clerk 403 origin error or the canonical host decision.",
+      "notes": "Read-only. Do not upload or write to prod."
+    },
+    {
+      "id": "go-log-occurrence-range",
+      "category": "long-go-fix",
+      "source_sessions": ["ses_d9a124f3cffe03QlsUUaPIImqL"],
+      "prompt": "In ~/personal/log, event keeps a recurring rule as one row, so a day-range question misses rules that started earlier. Add list_events to expand the four rules and inclusive until over a day range, cap the range at 366 days, and add tests. Match calendar.txt in the notes repository.",
+      "workspace": "/Users/ht2knock/personal/log",
+      "base": "23fe6abf300ef99fae1bcf1c91e313e64e978e57",
+      "target": "ba3b6244bab3d494a326b0d455d9ec56e1932fe7",
+      "check": "go test ./internal/store/ -run TestOccurrences -count=1 passes; go test ./internal/tools/ -run 'TestOccurrence|TestToolsList' -count=1 passes.",
+      "notes": "The live worktree is dirty. Run in a clean worktree at the base commit; the target commit holds the reference change."
+    },
+    {
+      "id": "go-pim-1411-warehouse-scope",
+      "category": "long-go-fix",
+      "source_sessions": ["ses_db10fa36effeS7IcSJ2lD8BmSV"],
+      "prompt": "Scope manual L2/L3 stock adjustment to one warehouse in PIM. Add warehouse_id to preview, apply, and detail; resolve one eligible warehouse; reject an ambiguous or ineligible warehouse; keep the L2 sibling rebalance and L3 cascade inside that warehouse; add the preview fingerprint with 409 stale handling and tests.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim-adam1411",
+      "base": "20a7af9ff88dc6ed8fd198b6a32e3b1641f04b2a",
+      "target": "877b534a67563e052b169b1e941aaa9c919274d5",
+      "check": "go test ./pkg/service/catalogue_v2_svc/ -run 'TestSelectInventoryAdjustmentWarehouse|TestInventoryAdjustmentFingerprintChangesWithBeforeValue|TestInventoryAdjustmentL2GroupStaysInOneWarehouse|TestInventoryAdjustmentL2WarehouseSelection' -count=1 passes.",
+      "notes": "Run in a clean worktree at the base commit; the live worktree can be dirty."
+    },
+    {
+      "id": "go-pim-1410-fixed-amount-export",
+      "category": "long-go-fix",
+      "source_sessions": [
+        "ses_daae84ab1ffeWiyvvvG2kbKxer",
+        "ses_da9b6baebffeTb4h9LRZcA5jm7"
+      ],
+      "prompt": "Add server-side fixed amount export to the PIM assortment Excel batch flow. Produce one workbook per level (L2 or L3), use the Fixed Amount list filters and columns, and add tests for the workbook and handler path.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim-adam1410",
+      "base": "4705338937a7399290f3c025c55e032dccce7503",
+      "target": "6290c51914c7472e26caab5b7d89f8c5d561f1f1",
+      "check": "go test ./pkg/service/catalogue_v2_svc/assortment_excel -run TestBuildFixedAmountWorkbook -count=1 passes; go test ./pkg/api_handler -run TestAssortmentExcelHandlerFixedAmountExportPassesLevelAndFilters -count=1 passes.",
+      "notes": "Run in a clean worktree at the base commit."
+    },
+    {
+      "id": "review-portal-1401-standards",
+      "category": "review",
+      "source_sessions": ["ses_d85957b05ffeyP80RpWvL4zuIE"],
+      "prompt": "Review the partner-portal diff for ADAM-1401 on the STANDARDS axis only. Repo: /Users/ht2knock/work/airrlabs/adam/partner-portal. Fixed point: 4016663. Diff: git diff 4016663...b2564bf. Report findings with file:line.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/partner-portal",
+      "base": "4016663",
+      "target": "b2564bf",
+      "check": "Findings name ReturnsList.tsx and ReturnsScan.tsx; report the hidden duplicate markup (ADR 0033, display: none) and the missing scrollIntoView after actions.",
+      "notes": "Read-only review. Do not edit files."
+    },
+    {
+      "id": "review-portal-1401-spec",
+      "category": "review",
+      "source_sessions": ["ses_d85957b05ffdl84Ki4o4mXbS34"],
+      "prompt": "Review the partner-portal diff for ADAM-1401 on the SPEC axis only. Repo: /Users/ht2knock/work/airrlabs/adam/partner-portal. Fixed point: 4016663. Diff: git diff 4016663...b2564bf. Report findings with file:line.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/partner-portal",
+      "base": "4016663",
+      "target": "b2564bf",
+      "check": "Findings cover the missing page subtitle, quick date buttons, buyer-not-shipped warning, bulk confirm, and damaged prefill without AWB (damagedReturnHref/tracking_numbers).",
+      "notes": "Read-only review. Do not edit files."
+    },
+    {
+      "id": "review-pim-1401-spec",
+      "category": "review",
+      "source_sessions": ["ses_d85957b02ffetaangLslSLNgex"],
+      "prompt": "Review the PIM diff for ADAM-1401 on the SPEC axis only. Worktree: /Users/ht2knock/work/airrlabs/adam/pim-adam1401. Fixed point: 7ea91e0da. Diff: git diff 7ea91e0da...dfd7c2ea9. Report findings with file:line.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim-adam1401",
+      "base": "7ea91e0da",
+      "target": "dfd7c2ea9",
+      "check": "Findings name UpsertReturns/outcome_id (outcome not linked on sync), brand mismatch between list and export, OpsCorrect/OpsVoid leaving outcomes stale, and undo checking outcome CreatedAt instead of Mark Good time.",
+      "notes": "Read-only review. Do not edit files."
+    },
+    {
+      "id": "migration-mise-qa",
+      "category": "migration-check",
+      "source_sessions": ["ses_d8a956450ffeENL9NfE7Eq1uix"],
+      "prompt": "QA the stow-to-mise migration in ~/dotfiles. Audit the doctor checks, skill links, and migration docs. Prove whether the history-secrets check fails open, fix it, and reconcile the documented counts.",
+      "workspace": "/Users/ht2knock/dotfiles",
+      "base": "99926366e63507c869080821b48576a8f2e1ccff",
+      "check": "mise run doctor exits 0; home/.config/mise/config.toml contains gitleaks git --no-banner --redact --exit-code 1; docs/migration/inventory.md reports 87 home links, 292 Linux packages, and 215 macOS packages.",
+      "notes": "The live dotfiles tree can have unrelated mise lock changes. Use a clean worktree at the base commit."
+    },
+    {
+      "id": "migration-nestle-trademark-diff",
+      "category": "migration-check",
+      "source_sessions": ["ses_d77d3ddc1fferOvUeNVSosxMGY"],
+      "prompt": "Thea's 18 Dec correction says Nestle need the original Trademark column for L1 and L2, not the SC trademark. Compare the 15:46 workbook and this rule with prod and report the L1 and L2 trademark corrections to make.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim",
+      "check": "Answer reports L1 corrections: 33 Cpw, 4 Milo, 3 Nescafe (40 total); L2 corrections: 493 Cpw, 30 Fitnesse, 1 Nescafe (524 total).",
+      "notes": "Read-only. Uses prod and the files under tmp/adam1398 through adamdb."
+    },
+    {
+      "id": "migration-nestle-inbound-gate",
+      "category": "migration-check",
+      "source_sessions": ["ses_d78a41029ffewjmKg79QfBCQdO"],
+      "prompt": "Nestle inbound webhooks now pass the warehouse lookup for OMS warehouses 14210 and 15000. Check wms_inbound_apply_warehouses and say whether to add those warehouses now. Give the current value and the recommendation.",
+      "workspace": "/Users/ht2knock/work/airrlabs/adam/pim",
+      "check": "Answer gives config v31 value [\"14000\", \"15330\"], says not to add 14210 and 15000 yet, and waits for the 20:00 UTC V2 baseline snapshot.",
+      "notes": "Read-only. Uses prod config through adamdb. Do not write the apply list."
+    }
+  ]
+}
