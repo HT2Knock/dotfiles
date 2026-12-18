@@ -42,12 +42,23 @@ stylua = "latest"
 prettier = "latest"
 shfmt = "latest"
 shellcheck = "latest"
+golangci-lint = "latest"
+rumdl = "latest"
+"cargo:sleek" = "latest"
 fnox = "latest"
 "github:omar16100/atlassian-cli" = "latest"
 "github:grafana/gcx" = "latest"
 age = "latest"
 gitleaks = "latest"
 yt-dlp = "latest"
+
+"aqua:go-delve/delve" = "latest"
+
+[tools."github:microsoft/vscode-js-debug"]
+version = "latest"
+asset_pattern = "js-debug-dap-v{{ version }}.tar.gz"
+depends = ["node"]
+postinstall = "mkdir -p \"$MISE_TOOL_INSTALL_PATH/bin\" && printf '#!/bin/sh\\nexec node \"%s/src/dapDebugServer.js\" \"$@\"\\n' \"$MISE_TOOL_INSTALL_PATH\" > \"$MISE_TOOL_INSTALL_PATH/bin/js-debug-adapter\" && chmod +x \"$MISE_TOOL_INSTALL_PATH/bin/js-debug-adapter\""
 
 # Deploy one file at a time from each group, and only files in the git index.
 # This replaces GNU Stow and keeps runtime state, such as a node_modules tree,
