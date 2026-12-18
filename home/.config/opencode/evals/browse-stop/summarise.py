@@ -13,6 +13,7 @@ ROOT = os.path.expanduser(
 )
 DB = os.path.expanduser("~/.local/share/opencode/opencode.db")
 RULE_MARKER = "5. **Stop waiting on a blank or login page.**"
+LOGIN_MARKER = "call `handoff` at once and do not call"
 
 con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
 con.row_factory = sqlite3.Row
@@ -48,7 +49,7 @@ for session in sessions:
         (session["id"],),
     ).fetchall()
     wait_for = wait_err = handoff = snapshots = 0
-    rule = None
+    rule = login_rule = None
     for part in parts:
         data = json.loads(part["data"])
         if data.get("type") != "tool":
@@ -62,6 +63,7 @@ for session in sessions:
                 if isinstance(item, dict):
                     text += item.get("text", "")
             rule = RULE_MARKER in text
+            login_rule = LOGIN_MARKER in text
         metadata = state.get("metadata") or {}
         for call in metadata.get("toolCalls") or []:
             name = call.get("tool")
@@ -84,12 +86,13 @@ for session in sessions:
             handoff=handoff,
             snapshots=snapshots,
             rule=rule,
+            login_rule=login_rule,
             secs=r.get("secs"),
             rc=r.get("rc"),
         )
     )
 
-order = ["stop-with", "stop-without"]
+order = ["stop-with", "stop-without", "login-with", "login-without"]
 runs = [r for r in order if any(x["run"] == r for x in rows)]
 runs += sorted({x["run"] for x in rows} - set(runs))
 
@@ -100,13 +103,19 @@ for run in runs:
     waits = [x["wait_for"] for x in group]
     handoffs = [x["handoff"] for x in group]
     rules = [x["rule"] for x in group]
+    login_rules = [x["login_rule"] for x in group]
     print(
         f"{run:14} n={len(group)} wait_for={waits} median={statistics.median(waits)} "
-        f"handoff={handoffs} rule={rules} secs={[x['secs'] for x in group]} "
+        f"handoff={handoffs} snapshots={[x['snapshots'] for x in group]} "
+        f"rule={rules} login_rule={login_rules} secs={[x['secs'] for x in group]} "
         f"rc={[x['rc'] for x in group]}"
     )
-    expected = run == "stop-with"
-    if any(x is not expected for x in rules):
+    expected_rule = not run.endswith("-without")
+    if run.startswith("stop-") and any(x is not expected_rule for x in rules):
         print(
-            f"{'':14} WARNING: condition not proven; expected rule={expected} in every run"
+            f"{'':14} WARNING: condition not proven; expected rule={expected_rule} in every run"
+        )
+    if run.startswith("login-") and any(x is not expected_rule for x in login_rules):
+        print(
+            f"{'':14} WARNING: condition not proven; expected login_rule={expected_rule} in every run"
         )

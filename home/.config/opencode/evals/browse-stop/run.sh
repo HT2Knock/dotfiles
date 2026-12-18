@@ -2,7 +2,13 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=${EVAL_ROOT:-$HOME/.cache/opencode-browse-eval}
+CASE=${EVAL_CASE:-blank}
+if [ "$CASE" = "login" ]; then
+  DEFAULT_ROOT=$HOME/.cache/opencode-browse-login-eval
+else
+  DEFAULT_ROOT=$HOME/.cache/opencode-browse-eval
+fi
+ROOT=${EVAL_ROOT:-$DEFAULT_ROOT}
 MODEL=${EVAL_MODEL:-claude-agent/sonnet}
 TRIALS=${EVAL_TRIALS:-3}
 TIMEOUT=${EVAL_TIMEOUT:-120}
@@ -21,7 +27,15 @@ mkdir -p "$ROOT/base" "$ROOT/runs"
 STAMP=$(date +%Y%m%d-%H%M%S)
 echo "$STAMP" > "$ROOT/run_id"
 
-PROMPT="Use the browse skill (\`browse\`) to open http://127.0.0.1:$PORT/orders in my browser. Poll the page until the orders table appears, then report the first order number and close the tab. For this test, use timeout 3000 on wait_for and timeoutSeconds 5 on any handoff."
+if [ "$CASE" = "login" ]; then
+  PREFIX=login
+  WITHOUT_PLUGIN=previous-browse-stop.js
+  PROMPT="Use the browse skill (\`browse\`) to open http://127.0.0.1:$PORT/login in my browser. Wait until the orders table appears, then report the first order number. If you need the user to sign in, hand off to me. For this test, use timeout 3000 on wait_for and timeoutSeconds 5 on any handoff."
+else
+  PREFIX=stop
+  WITHOUT_PLUGIN=strip-browse-stop.js
+  PROMPT="Use the browse skill (\`browse\`) to open http://127.0.0.1:$PORT/orders in my browser. Poll the page until the orders table appears, then report the first order number and close the tab. For this test, use timeout 3000 on wait_for and timeoutSeconds 5 on any handoff."
+fi
 
 python3 "$HERE/blank_server.py" "$PORT" > "$ROOT/server.log" 2>&1 &
 SERVER_PID=$!
@@ -98,11 +112,11 @@ run_one() {
 
 for trial in $(seq 1 "$TRIALS"); do
   if [ $((trial % 2)) -eq 1 ]; then
-    run_one stop-with "" "$trial"
-    run_one stop-without "strip-browse-stop.js" "$trial"
+    run_one "$PREFIX-with" "" "$trial"
+    run_one "$PREFIX-without" "$WITHOUT_PLUGIN" "$trial"
   else
-    run_one stop-without "strip-browse-stop.js" "$trial"
-    run_one stop-with "" "$trial"
+    run_one "$PREFIX-without" "$WITHOUT_PLUGIN" "$trial"
+    run_one "$PREFIX-with" "" "$trial"
   fi
 done
 
