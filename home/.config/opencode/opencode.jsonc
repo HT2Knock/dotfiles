@@ -1,6 +1,9 @@
 {
   "$schema": "./opencode.schema.json",
   "model": "opencode-go/deepseek-v4.1-flash",
+  "compaction": {
+    "auto": false,
+  },
   "providers": {
     "opencode-go": {
       "settings": {
