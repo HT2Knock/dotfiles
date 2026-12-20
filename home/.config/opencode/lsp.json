@@ -13,8 +13,7 @@
     "tailwind": {
       "command": ["tailwindcss-language-server", "--stdio"],
       "extensions": [".svelte", ".html", ".css"],
-      "rootMarkers": ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.cjs", "package.json"],
-      "diagnostics": false
+      "rootMarkers": ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.cjs", "package.json"]
     }
   }
 }
