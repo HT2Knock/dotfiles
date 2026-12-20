@@ -21,6 +21,7 @@ ripgrep = "latest"
 lazygit = "latest"
 "cargo:firecrawl-local" = "latest"
 "cargo:opentunnel-cli" = "latest"
+"cargo:selkie-rs" = "latest"
 "npm:rea-agents" = "7.1.0"
 
 # Language servers
