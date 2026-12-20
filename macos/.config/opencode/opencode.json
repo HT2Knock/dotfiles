@@ -1,11 +1,17 @@
 {
   "$schema": "./opencode.schema.json",
-  "plugins": ["/Users/ht2knock/personal/opencode-ntfy"],
+  "plugins": [
+    "/Users/ht2knock/personal/opencode-ntfy",
+    "/Users/ht2knock/personal/opencode-lsp"
+  ],
   "mcp": {
     "servers": {
       "browse": {
         "type": "local",
-        "command": ["/Users/ht2knock/.local/bin/browse", "mcp"]
+        "command": [
+          "/Users/ht2knock/.local/bin/browse",
+          "mcp"
+        ]
       },
       "reverse_engineer": {
         "environment": {
