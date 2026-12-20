@@ -49,6 +49,10 @@
       "rev": "221ce6b2d999187044529f49da6554a92f740a96",
       "src": "https://github.com/nvim-lualine/lualine.nvim"
     },
+    "mermaid.nvim": {
+      "rev": "3b11e16e232daf9e49de7470dcedd520a0f3c0ca",
+      "src": "https://github.com/SpechtLabs/mermaid.nvim"
+    },
     "mini.icons": {
       "rev": "5d58117d176c133f4cb5585ec8cb3450881c89a0",
       "src": "https://github.com/nvim-mini/mini.icons"
@@ -104,10 +108,6 @@
     "plenary.nvim": {
       "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
       "src": "https://github.com/nvim-lua/plenary.nvim"
-    },
-    "render-markdown-mermaid.nvim": {
-      "rev": "e0d2cc2235636905bee54e9c746f4698a8beadc0",
-      "src": "https://github.com/cavanaug/render-markdown-mermaid.nvim"
     },
     "render-markdown.nvim": {
       "rev": "d0eec75532054052517b493f70d9e804fb40a35c",

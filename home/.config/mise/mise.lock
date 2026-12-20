@@ -62,11 +62,6 @@ version = "0.7.0"
 backend = "cargo:opentunnel-cli"
 specifiers = ["latest"]
 
-[[tools."cargo:selkie-rs"]]
-version = "0.3.0"
-backend = "cargo:selkie-rs"
-specifiers = ["latest"]
-
 [[tools."cargo:sleek"]]
 version = "0.5.0"
 backend = "cargo:sleek"
