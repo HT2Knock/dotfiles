@@ -21,7 +21,6 @@ return {
     'eslint.config.mjs',
     'eslint.config.cjs',
     'eslint.config.ts',
-    'package.json',
   },
   workspace_required = true,
   settings = {

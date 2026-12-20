@@ -312,6 +312,15 @@ specifiers = ["7.1.0"]
 [tools."npm:rea-agents".provenance]
 repository = "github.com/morluto/rea"
 
+[[tools."npm:svelte-language-server"]]
+version = "0.19.2"
+aube = { path = "locks/npm-svelte-language-server/0.19.2", digest = "sha256:47fdc954eecc40b05287a415362f671df8523b5321414782c34e02d1bf475c4a" }
+backend = "npm:svelte-language-server"
+specifiers = ["latest"]
+
+[tools."npm:svelte-language-server".provenance]
+repository = "github.com/sveltejs/language-tools"
+
 [[tools."npm:vscode-langservers-extracted"]]
 version = "4.10.0"
 aube = { path = "locks/npm-vscode-langservers-extracted/4.10.0", digest = "sha256:00d52201971e5f794da0cf47e0ab03b0eb42b146358be04df62de05bb0bdc2bf" }

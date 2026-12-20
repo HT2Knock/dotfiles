@@ -6,6 +6,8 @@ vim.lsp.enable {
   'lua_ls',
   'gopls',
   'tsgo',
+  'oxlint',
+  'svelte',
   'eslint',
   'tailwindcss',
   'cssls',

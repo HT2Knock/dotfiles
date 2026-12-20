@@ -1,6 +1,23 @@
 -- Format on save. oxfmt covers every web and data format; prettier stays for
 -- Astro only, which oxfmt does not parse.
 local disable_filetypes = { c = true, cpp = true }
+local vite_configs = {
+  'vite.config.ts',
+  'vite.config.mts',
+  'vite.config.cts',
+  'vite.config.js',
+  'vite.config.mjs',
+  'vite.config.cjs',
+}
+
+---@param ctx conform.Context
+---@return string?
+local function vite_plus_root(ctx)
+  local root = vim.fs.root(ctx.buf, vite_configs)
+  if root and vim.fn.executable(vim.fs.joinpath(root, 'node_modules', '.bin', 'vp')) == 1 then
+    return root
+  end
+end
 
 return {
   src = 'https://github.com/stevearc/conform.nvim',
@@ -18,17 +35,17 @@ return {
       end,
       formatters_by_ft = {
         python = { 'ruff_organize_imports', 'ruff_format' },
-        javascript = { 'oxfmt' },
-        typescript = { 'oxfmt' },
-        javascriptreact = { 'oxfmt' },
-        typescriptreact = { 'oxfmt' },
-        json = { 'oxfmt' },
-        jsonc = { 'oxfmt' },
-        css = { 'oxfmt' },
-        scss = { 'oxfmt' },
-        html = { 'oxfmt' },
-        markdown = { 'oxfmt', 'rumdl' },
-        yaml = { 'oxfmt' },
+        javascript = { 'vp_fmt', 'oxfmt' },
+        typescript = { 'vp_fmt', 'oxfmt' },
+        javascriptreact = { 'vp_fmt', 'oxfmt' },
+        typescriptreact = { 'vp_fmt', 'oxfmt' },
+        json = { 'vp_fmt', 'oxfmt' },
+        jsonc = { 'vp_fmt', 'oxfmt' },
+        css = { 'vp_fmt', 'oxfmt' },
+        scss = { 'vp_fmt', 'oxfmt' },
+        html = { 'vp_fmt', 'oxfmt' },
+        markdown = { 'vp_fmt', 'oxfmt', 'rumdl' },
+        yaml = { 'vp_fmt', 'oxfmt' },
         astro = { 'prettier' },
         sql = { 'sleek' },
         sh = { 'shfmt' },
@@ -37,6 +54,27 @@ return {
         oxfmt = {
           stdin = false,
           args = { '$FILENAME' },
+          condition = function(_, ctx)
+            return vite_plus_root(ctx) == nil
+          end,
+        },
+        vp_fmt = {
+          command = function(_, ctx)
+            local root = vite_plus_root(ctx)
+            if root then
+              return vim.fs.joinpath(root, 'node_modules', '.bin', 'vp')
+            end
+            return 'vp'
+          end,
+          args = { 'fmt', '--stdin-filepath', '$FILENAME' },
+          stdin = true,
+          cwd = function(_, ctx)
+            return vite_plus_root(ctx)
+          end,
+          require_cwd = true,
+          condition = function(_, ctx)
+            return vite_plus_root(ctx) ~= nil
+          end,
         },
       },
     }
