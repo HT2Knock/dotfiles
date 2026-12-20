@@ -92,6 +92,14 @@ vim.keymap.set('n', '<leader>bD', '<cmd>:bd<cr>', { desc = 'Delete Buffer and Wi
 -- Clear search, diff update and redraw
 vim.keymap.set('n', '<leader>ur', '<Cmd>nohlsearch<Bar>diffupdate<Bar>normal! <C-L><CR>', { desc = 'Redraw / Clear hlsearch / Diff Update' })
 
+vim.api.nvim_create_user_command('MarkdownPreview', function()
+  require('config.preview').open()
+end, { desc = 'Open Markdown preview in browser' })
+
+vim.keymap.set('n', '<leader>p', function()
+  require('config.preview').open()
+end, { desc = 'Preview Markdown in browser' })
+
 -- Keywordprg
 vim.keymap.set('n', '<leader>K', '<cmd>norm! K<cr>', { desc = 'Keywordprg' })
 

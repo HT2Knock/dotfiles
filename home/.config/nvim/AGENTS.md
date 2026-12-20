@@ -20,6 +20,7 @@ lua/config/lsp.lua        enable list, diagnostics, LspAttach
 lua/config/keymaps.lua    global keys
 lua/config/autocommands.lua  autocmds
 lua/config/notes.lua      notes workspace path
+lua/config/preview.lua    Markdown browser preview
 lua/config/prose.lua      harper-ls gate, off by default
 lua/plugins/*.lua         one module per plugin: src, deps, setup, lazy
 lsp/*.lua             one server config per file
