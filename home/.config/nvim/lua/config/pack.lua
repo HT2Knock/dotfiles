@@ -30,7 +30,6 @@ local modules = {
   leetcode = require 'plugins.leetcode',
   lint = require 'plugins.lint',
   lualine = require 'plugins.lualine',
-  mermaid = require 'plugins.mermaid',
   mini = require 'plugins.mini',
   obsidian = require 'plugins.obsidian',
   render_markdown = require 'plugins.render_markdown',
