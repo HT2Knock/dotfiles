@@ -1,8 +1,7 @@
 {
   "$schema": "./opencode.schema.json",
   "plugins": [
-    "/Users/ht2knock/personal/opencode-ntfy",
-    "/Users/ht2knock/personal/opencode-lsp"
+    "/Users/ht2knock/personal/opencode-ntfy"
   ],
   "mcp": {
     "servers": {
