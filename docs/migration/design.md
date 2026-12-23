@@ -140,11 +140,14 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 30 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 30, plus the `fnox` skill
-  that the fnox tool ships, so `mise skills ls` counts 31.
+- Shared skills: 28 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 28, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 29.
 - `browse` and `firecrawl-local` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
+- `ui-design` is one merged global UI skill: it combines visual design
+  principles, code-level interface guidelines, rendered-screen checklists, and
+  modern web platform guides under `skills/ui-design/`.
 - User-invoked skills: `security-audit`, `socratic-tutor`, and `retro` set
   `metadata.opencode/autoinvoke: false` and stay in the shared global set.
 - Workspace skills live in `~/work/airrlabs/adam/.agents/skills/` and load only
@@ -212,7 +215,7 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
 5. Check: `mise skills ls` lists the shared set on both machines;
-   `ls ~/.agents/skills` matches. The shared set has 31 entries: the 30
+   `ls ~/.agents/skills` matches. The shared set has 29 entries: the 28
    declared here plus the `fnox` skill that fnox ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.

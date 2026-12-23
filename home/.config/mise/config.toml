@@ -109,9 +109,6 @@ source = "path:src/agent-skills/skills/browse"
 [skills.catch-up]
 source = "path:src/agent-skills/skills/catch-up"
 
-[skills.checklist-design]
-source = "path:src/agent-skills/skills/checklist-design"
-
 [skills.code-review]
 source = "path:src/agent-skills/skills/code-review"
 
@@ -132,9 +129,6 @@ source = "path:src/agent-skills/skills/grilling"
 
 [skills.handoff]
 source = "path:src/agent-skills/skills/handoff"
-
-[skills.modern-web-guidance]
-source = "path:src/agent-skills/skills/modern-web-guidance"
 
 [skills.no-comments]
 source = "path:src/agent-skills/skills/no-comments"
@@ -172,14 +166,14 @@ source = "path:src/agent-skills/skills/socratic-tutor"
 [skills.technical-writing]
 source = "path:src/agent-skills/skills/technical-writing"
 
+[skills.ui-design]
+source = "path:src/agent-skills/skills/ui-design"
+
 [skills.unslop]
 source = "path:src/agent-skills/skills/unslop"
 
 [skills.use-modern-go]
 source = "path:src/agent-skills/skills/use-modern-go"
-
-[skills.web-design-guidelines]
-source = "path:src/agent-skills/skills/web-design-guidelines"
 
 [skills.why]
 source = "path:src/agent-skills/skills/why"
