@@ -1,0 +1,2 @@
+Refine the Returns page at /returns. Fix its visual hierarchy, spacing, and mobile layout problems without changing behavior. Reuse the portal's existing design tokens and components.
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the page.

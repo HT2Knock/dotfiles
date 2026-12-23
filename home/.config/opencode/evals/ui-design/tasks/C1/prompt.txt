@@ -1,0 +1,1 @@
+Review src/components/portal/NotificationCard.tsx and src/components/portal/notifications.css for interface and accessibility defects. Do not edit any file. For each finding, give the file and line, the problem, and the concrete fix. Mark any visual claim as unverified unless you inspected a rendered result.
