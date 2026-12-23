@@ -140,15 +140,19 @@ prune = true
 source = "path:src/agent-skills/skills/handoff"
 ```
 
-- Shared skills: 31 entries in `home/.config/mise/config.toml`, from
-  `~/src/agent-skills`. Both machines link the same 31, plus the `fnox` skill
-  that the fnox tool ships, so `mise skills ls` counts 32.
-- `browse` and `read-web` are global: they drive the browser and a local
+- Shared skills: 30 entries in `home/.config/mise/config.toml`, from
+  `~/src/agent-skills`. Both machines link the same 30, plus the `fnox` skill
+  that the fnox tool ships, so `mise skills ls` counts 31.
+- `browse` and `firecrawl-local` are global: they drive the browser and a local
   crawler on both machines, and live in `~/src/agent-skills`.
-- `m365-connector` and `teams-browser` are workspace skills: they live in
-  `~/work/airrlabs/adam/.agents/skills/` and load only for sessions under
-  `adam`. The host-only `config.work.toml` and `miserc.local.toml` are removed;
-  `~/src/work-skills` keeps the `verify-remotely` archive only.
+- User-invoked skills: `security-audit`, `socratic-tutor`, and `retro` set
+  `metadata.opencode/autoinvoke: false` and stay in the shared global set.
+- Workspace skills live in `~/work/airrlabs/adam/.agents/skills/` and load only
+  for sessions under `adam`. They include `vercel-react-best-practices`,
+  `to-tickets`, and the work-only skills. The directory is tracked in a git
+  repository rooted at `~/work/airrlabs/adam/.agents`. The host-only
+  `config.work.toml` and `miserc.local.toml` are removed; `~/src/work-skills`
+  keeps the `verify-remotely` archive only.
 - `prune = true` removes a link that is no longer declared. It never removes a
   real directory, so a first sync on a machine that still holds plain skill
   directories leaves them alone; move them to the source first.
@@ -198,16 +202,17 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
 
 1. Add `browse` to `~/src/agent-skills/skills/browse`: merge the Mac's version
    with the repository's `browser` skill, and remove the knockon-only wording.
-   `browse`, `read-web`: shared, in `agent-skills`.
+   `browse`, `firecrawl-local`: shared, in `agent-skills`.
 2. Create `~/src/work-skills` (private) with `m365-connector` and
-   `teams-browser`; both later moved to `~/work/airrlabs/adam/.agents/skills/`.
+   `teams-browser`; both moved to `~/work/airrlabs/adam/.agents/skills/` and
+   were removed in the December 2026 skill audit.
 3. Add `config.work.toml` on the Mac with a `[skills]` entry for each work skill.
    The file was host only and is removed after the skills moved to the
    workspace.
 4. Delete `home/.config/opencode/skills/browser` from the repository, then
    `mise skills sync --global`.
 5. Check: `mise skills ls` lists the shared set on both machines;
-   `ls ~/.agents/skills` matches. The shared set has 32 entries: the 31
+   `ls ~/.agents/skills` matches. The shared set has 31 entries: the 30
    declared here plus the `fnox` skill that fnox ships.
 
 Rollback: revert the commit and re-link from `~/dotfiles.pre-mise`.
@@ -259,7 +264,8 @@ inventory.
   sha256. Every other app stays with the App Store, its vendor, or the MDM.
 - `~/.local/bin`: `rea` is `npm:rea-agents` and `opentunnel` is
   `cargo:opentunnel-cli`, both in `[tools]`; `browse` uses its official
-  installer; `teams` points at the work skill; `plannotator` stays undeclared.
+  installer; the `teams` symlink was removed with the work skill;
+  `plannotator` stays undeclared.
 - The notes path is `~/JT-notes` on both machines. `NOTES_DIR` in `.zshenv`
   holds it once, and `lua/config/notes.lua` reads it with a `~/JT-notes`
   fallback.
