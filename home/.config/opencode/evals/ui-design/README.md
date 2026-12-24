@@ -18,6 +18,8 @@ EVAL_TRIALS=1 ./run.sh tasks   # quick smoke test
 EVAL_TASKS=B1 ./run.sh tasks   # one task
 EVAL_ROUTE_IDS=01,13 ./run.sh routing  # selected prompts
 EVAL_APPEND=1 EVAL_TRIAL_LIST=2 ./run.sh tasks  # add one trial to the same run
+EVAL_CONDITIONS=with EVAL_PROMPT_SUFFIX="Use the ui-design skill." \
+  EVAL_ROOT=~/.cache/opencode-ui-design-eval-explicit ./run.sh tasks  # explicit-use slice
 ```
 
 Results land in `~/.cache/opencode-ui-design-eval/`: `routing.jsonl`,
@@ -31,12 +33,20 @@ Results land in `~/.cache/opencode-ui-design-eval/`: `routing.jsonl`,
 | `with` | the live `ui-design` skill is in the system context |
 | `without` | the fixture plugin removes the `ui-design` skill block from the system context |
 
-Every run copies `plugins/ui-design-condition.js` into the fixture. The plugin
-logs `{had, stripped, before, after}` for every session ID to the proof log.
+Every run points `OPENCODE_CONFIG_DIR` at a temporary config directory that
+symlinks the live `~/.config/opencode` entries and adds
+`plugins/ui-design-condition.js` there. The fixture repo contains no condition
+file, so the agent cannot see the eval treatment. The plugin logs
+`{had, stripped, before, after}` for every session ID to the proof log.
 The summariser requires `had=true, stripped=false` for `with` and
 `had=true, stripped=true` for `without`, and prints a warning otherwise. The
 JSON log is read from the DB when it exists. The real global config and skill
 symlinks are never edited.
+
+`EVAL_CONDITIONS` selects the conditions to run (default `with,without`).
+`EVAL_PROMPT_SUFFIX` appends a line to each task prompt. Use a separate
+`EVAL_ROOT` and `EVAL_CONDITIONS=with` with a suffix for an explicit-use slice,
+so it does not overwrite the paired trigger results.
 
 Routing runs only the `with` condition, because it asks whether the skill is
 selected when it is available. The routing prompts end with "use a skill only
@@ -142,6 +152,91 @@ the skill never loaded, so no skill-content effect was applied.
 
 Raw rows: `~/.cache/opencode-ui-design-eval/tasks.jsonl`. Per-run reports and
 screenshots: `~/.cache/opencode-ui-design-eval/runs/20261223-110121/`.
+
+## Result: 2026-12-24 clean baseline and follow-up slices
+
+The 2026-12-23 pilot had a condition leak: `ui-design-condition.js` was inside
+each fixture repo, the model read it in `B1-with-1`, and 8 of 24 task runs saw
+the file in tool output. The 2026-12-24 runs use the temporary config directory
+described above. The fixture repos contain no condition file.
+
+### Clean baseline
+
+Current description (302 characters), fixed harness. Routing stamp
+`20261224-144432`, task stamp `20261224-135332`, 2 trials per task and
+condition.
+
+- Routing: 12/12 UI positives loaded `ui-design`; 0/12 non-UI controls loaded
+  it; 0 proof warnings. Prompts 01 and 02 hit the 60 s probe timeout after the
+  skill load.
+- Tasks: 24/24 runs `rc=0`, 24/24 condition proofs passed. `with` skill loads:
+  0/12. All 12 `with` runs and all 12 `without` runs passed their deterministic
+  checks. A1 and C1 had recall 5/5 and evidenced 5/5 in both conditions and
+  both trials.
+- Raw data: `~/.cache/opencode-ui-design-eval/clean-baseline/`.
+
+### Description hypothesis (reverted)
+
+Changed only the frontmatter description, from 302 to 443 characters:
+
+> Use when building, changing, fixing, auditing, or reviewing web UI in a
+> codebase: pages, components, layouts, forms, dialogs, HTML/CSS, styles,
+> screenshots, or states. Covers hierarchy, spacing, typography, color, depth,
+> images, accessibility, keyboard focus, validation, loading/error/empty states,
+> motion, responsive layout, and page performance. Apply alongside the project's
+> own design system and tokens; also use for Refactoring UI rules.
+
+Routing stamp `20261224-145244`, task stamp `20261224-150122`.
+
+- Routing: 12/12 positives, 0/12 controls, 0 proof warnings.
+- Tasks: `with` skill loads 1/12 (`R1-with-2` loaded the skill late and read no
+  references). All 12 `with` runs passed. Two `without` runs failed one check
+  each (B2 trial 2 `error_ok=false`, P1 trial 2 `visual_box_ok=false`); both are
+  in the no-skill condition. A1 and C1 had recall 5/5 and evidenced 5/5 in both
+  conditions and both trials.
+- No outcome improved and selection stayed near zero. The description change
+  was reverted. Raw data: `~/.cache/opencode-ui-design-eval/desc-v2/`.
+
+### Explicit-use slice
+
+Current skill body and references. `EVAL_CONDITIONS=with` and
+`EVAL_PROMPT_SUFFIX="Use the ui-design skill."`, 2 trials per task. Task stamp
+`20261224-155750`.
+
+| Item | Result |
+| --- | --- |
+| Skill loads | 12/12 |
+| Runs that read a reference | 11/12 (`B2-with-2` read none) |
+| Deterministic checks | 12/12 pass |
+| A1 recall / evidenced | 5/5 and 5/5 in both trials |
+| C1 recall / evidenced | 5/5 and 5/5 in both trials |
+| Median task tokens | 422,860 vs 342,170 baseline `without` (+23.6%) |
+| Median task seconds | 132 vs 93 baseline `without` (+41.9%) |
+| Total tokens | 8,928,915 vs 7,005,918 baseline `without` (+27.4%) |
+
+Reference reach was mixed against the expected table: A1 read
+`design-review.md`, `checklists/index.md`, a matching checklist, and
+`design-principles.md` in both trials. B1 read `design-principles.md` in both
+trials. B2 trial 2 read no reference. R1 and P1 did not read
+`interface-guidelines.md` in either trial. C1 read `interface-guidelines.md`,
+`design-principles.md`, and `design-review.md` in both trials. P1 read
+`platform-guidance.md` and the dialog guides in both trials.
+
+### Reading
+
+- Natural repository tasks still selected the skill 0/12 in the clean baseline
+  and 1/12 after the description rewrite. The model did not mention or
+  consider the skill in any other task trace. The routing prompts and the
+  explicit-use slice both name a skill, so they do not test ordinary selection.
+- With forced selection, the skill body and references changed no outcome on
+  these six tasks. The baseline already passed every deterministic check, and
+  A1/C1 recall and evidence were already 5/5.
+- The forced slice cost about +24% median tokens and +42% median seconds with
+  no outcome gain. This is a warning sign under the starter gates.
+- Do not add more triggers or rules for this version. Trim or remove are the
+  candidates under the gates. Before removal, add held-out harder tasks if a
+  stronger check is needed; this pilot covers only six tasks.
+- Raw data: `~/.cache/opencode-ui-design-eval/explicit-use/`.
 
 ## Read the results
 

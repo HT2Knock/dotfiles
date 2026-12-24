@@ -309,6 +309,9 @@ def summarize_tasks():
     proofs = read_proof(os.path.join(ROOT, f"tasks-proof-{stamp}.jsonl"))
     print(f"\n== Paired task pilot (stamp={stamp}) ==")
     task_order = ["B1", "B2", "R1", "A1", "C1", "P1"]
+    with_runs = 0
+    with_loaded = 0
+    loaded_names = []
     for task in task_order:
         task_rows = [r for r in rows if r.get("task") == task]
         if not task_rows:
@@ -330,6 +333,11 @@ def summarize_tasks():
                 session = sessions.get(name)
                 if session:
                     info = trace(session["id"])
+                    if condition == "with":
+                        with_runs += 1
+                        if info["skill_loads"] > 0:
+                            with_loaded += 1
+                            loaded_names.append(name)
                     first = first_request_tokens(session["id"])
                     tokens = (
                         (session["tokens_input"] or 0)
@@ -388,6 +396,11 @@ def summarize_tasks():
                 f"  median delta: tokens={token_delta:+.1%} secs={secs_delta:+.1%} "
                 f"(with={medians['with']}, without={medians['without']})"
             )
+    if with_runs:
+        print(
+            f"\nwith skill loads: {with_loaded}/{with_runs} "
+            f"({', '.join(loaded_names) if loaded_names else 'none'})"
+        )
 
 
 if "--routing" in sys.argv:

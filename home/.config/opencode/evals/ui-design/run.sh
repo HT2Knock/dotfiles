@@ -12,8 +12,32 @@ TASK_TIMEOUT=${EVAL_TASK_TIMEOUT:-600}
 CHECK_TIMEOUT=${EVAL_CHECK_TIMEOUT:-300}
 TASKS=${EVAL_TASKS:-B1,B2,R1,A1,C1,P1}
 ROUTE_IDS=${EVAL_ROUTE_IDS:-}
+CONDITIONS=${EVAL_CONDITIONS:-with,without}
+PROMPT_SUFFIX=${EVAL_PROMPT_SUFFIX:-}
+CONFIG_DIR="$ROOT/config-dir"
 
 mkdir -p "$ROOT/runs"
+
+make_config_dir() {
+  local dest=$1
+  local src="$HOME/.config/opencode"
+  local entry base
+  rm -rf "$dest"
+  mkdir -p "$dest/plugins"
+  for entry in "$src"/* "$src"/.[!.]*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    base=$(basename "$entry")
+    case "$base" in
+      plugins) continue ;;
+    esac
+    ln -s "$entry" "$dest/$base"
+  done
+  for entry in "$src/plugins"/*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    ln -s "$entry" "$dest/plugins/$(basename "$entry")"
+  done
+  cp "$HERE/plugins/ui-design-condition.js" "$dest/plugins/"
+}
 
 append_row() {
   local file=$1
@@ -86,15 +110,15 @@ run_routing() {
   local proof="$ROOT/routing-proof-$stamp.jsonl"
   : > "$proof"
 
+  make_config_dir "$CONFIG_DIR"
   local base="$ROOT/routing-base"
   rm -rf "$base"
-  mkdir -p "$base/.opencode/plugins"
-  cp "$HERE/plugins/ui-design-condition.js" "$base/.opencode/plugins/"
+  mkdir -p "$base"
   (
     cd "$base"
     git init -q
     git add -A
-    git -c user.email=huynhtransongngoc@gmail.com -c user.name=HT2Knock commit -qm base
+    git -c user.email=huynhtransongngoc@gmail.com -c user.name=HT2Knock commit -qm base --allow-empty
   )
 
   local tsv="$ROOT/routing-prompts-$stamp.tsv"
@@ -126,6 +150,7 @@ PY
       set +e
       (
         cd "$dir"
+        OPENCODE_CONFIG_DIR="$CONFIG_DIR" \
         UI_DESIGN_CONDITION=with UI_DESIGN_PROOF_LOG="$proof" \
           timeout "$PROBE_TIMEOUT" opencode run --standalone --archived \
           --title "eval-$stamp-$run_name-$trial" -m "$MODEL" "$prompt"
@@ -165,6 +190,9 @@ run_task_one() {
   local trial=$5
   local prompt
   prompt=$(cat "$HERE/tasks/$tid/prompt.txt")
+  if [ -n "$PROMPT_SUFFIX" ]; then
+    prompt="$prompt"$'\n'"$PROMPT_SUFFIX"
+  fi
   local run_name="$tid-$condition"
   local base="$ROOT/runs/$stamp/$tid-$condition-$trial"
   local dir="$base/repo"
@@ -175,8 +203,6 @@ run_task_one() {
   if [ -f "$HERE/tasks/$tid/seed.py" ]; then
     python3 "$HERE/tasks/$tid/seed.py" "$dir"
   fi
-  mkdir -p "$dir/.opencode/plugins"
-  cp "$HERE/plugins/ui-design-condition.js" "$dir/.opencode/plugins/"
   (
     cd "$dir"
     git init -q
@@ -189,6 +215,7 @@ run_task_one() {
   set +e
   (
     cd "$dir"
+    OPENCODE_CONFIG_DIR="$CONFIG_DIR" \
     UI_DESIGN_CONDITION="$condition" UI_DESIGN_PROOF_LOG="$proof" \
       timeout "$TASK_TIMEOUT" opencode run --standalone --archived \
       --title "eval-$stamp-$tid-$condition-$trial" -m "$MODEL" "$prompt"
@@ -268,16 +295,21 @@ run_tasks() {
     done
   fi
 
-  local tid trial
+  make_config_dir "$CONFIG_DIR"
+  local -a condition_list
+  IFS=',' read -r -a condition_list <<< "$CONDITIONS"
+
+  local tid trial condition
   IFS=',' read -r -a task_list <<< "$TASKS"
   for tid in "${task_list[@]}"; do
     for trial in "${trial_list[@]}"; do
-      if [ $((trial % 2)) -eq 1 ]; then
-        run_task_one "$stamp" "$proof" "$tid" "with" "$trial"
-        run_task_one "$stamp" "$proof" "$tid" "without" "$trial"
+      if [ ${#condition_list[@]} -eq 2 ] && [ $((trial % 2)) -eq 0 ]; then
+        run_task_one "$stamp" "$proof" "$tid" "${condition_list[1]}" "$trial"
+        run_task_one "$stamp" "$proof" "$tid" "${condition_list[0]}" "$trial"
       else
-        run_task_one "$stamp" "$proof" "$tid" "without" "$trial"
-        run_task_one "$stamp" "$proof" "$tid" "with" "$trial"
+        for condition in "${condition_list[@]}"; do
+          run_task_one "$stamp" "$proof" "$tid" "$condition" "$trial"
+        done
       fi
     done
   done

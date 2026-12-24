@@ -415,3 +415,85 @@ selected, so their token and time deltas are model variance, not skill cost.
   starter gates, a change stays only from observed paired improvement; this
   pilot gives no such improvement and identifies selection as the first fix.
 
+## Follow-up: harness fix, description hypothesis, explicit-use slice (2026-12-24)
+
+### Harness fix
+
+The 2026-12-23 pilot copied `ui-design-condition.js` into `.opencode/plugins`
+inside each fixture repo. The agent saw the file: 8 of 24 task runs referred to
+it in tool output, and `B1-with-1` read the file and reasoned that the skill
+may have been stripped. The harness now points `OPENCODE_CONFIG_DIR` at a
+temporary config directory that symlinks the live config and adds the
+condition plugin there. Fixtures contain no condition file. The 24 routing and
+24 task baseline runs have `proof_ok=true`; routing positives were 12/12 and
+controls 0/12. Raw data is in
+`~/.cache/opencode-ui-design-eval/clean-baseline/`.
+
+### Clean baseline
+
+With the current 302-character description and the fixed harness:
+
+| Measure | Result |
+| --- | --- |
+| Routing (24 prompts, 1 trial) | 12/12 UI positives, 0/12 controls, 0 proof warnings |
+| Tasks (6 × 2 conditions × 2 trials) | 24/24 `rc=0`, 24/24 proof ok |
+| Skill loads in `with` runs | 0/12 |
+| Deterministic checks | `with` 12/12 pass, `without` 12/12 pass |
+| A1 and C1 recall / evidenced | 5/5 and 5/5 in both conditions and both trials |
+
+Routing prompts 01 and 02 hit the 60 s probe timeout after loading the skill.
+No task run mentioned `ui-design` or considered the skill in its reasoning.
+
+### Description hypothesis (reverted)
+
+The hypothesis was that a description led by coding-task triggers and stating
+that the skill applies alongside the project's design system would increase
+task-time selection. The description changed from 302 to 443 characters and
+started "Use when building, changing, fixing, auditing, or reviewing web UI in
+a codebase..." and ended "Apply alongside the project's own design system and
+tokens; also use for Refactoring UI rules." All other skill content stayed
+unchanged.
+
+- Routing: 12/12 positives, 0/12 controls, 0 proof warnings.
+- Tasks: skill loads in `with` runs were 1/12 (`R1-with-2` loaded the skill
+  late and read no references). All 12 `with` runs passed. Two `without` runs
+  failed one check each (B2 trial 2 `error_ok=false`, P1 trial 2
+  `visual_box_ok=false`); the skill was not loaded in either run. A1 and C1
+  recall and evidence stayed 5/5.
+- The change improved no outcome and did not move selection out of noise. It
+  was reverted in `~/src/agent-skills/skills/ui-design/SKILL.md`. Raw data:
+  `~/.cache/opencode-ui-design-eval/desc-v2/`.
+
+### Explicit-use slice
+
+The slice used `EVAL_CONDITIONS=with` and `EVAL_PROMPT_SUFFIX="Use the
+ui-design skill."` with the reverted, current skill body, 2 trials per task
+(12 runs). Raw data: `~/.cache/opencode-ui-design-eval/explicit-use/`.
+
+- Skill loads: 12/12. Runs that read a reference: 11/12 (`B2-with-2` read
+  none).
+- Deterministic checks: 12/12 pass. A1 and C1 recall and evidence: 5/5 in both
+  trials.
+- Median task tokens: 422,860 against 342,170 in the clean baseline `without`
+  runs (+23.6%). Total tokens: 8,928,915 against 7,005,918 (+27.4%). Median
+  task seconds: 132 against 93 (+41.9%).
+- Reference reach was mixed. A1 read `design-review.md`, `checklists/index.md`,
+  a matching checklist, and `design-principles.md` in both trials. B1 read
+  `design-principles.md` in both. B2 trial 2 read no reference. R1 and P1 did
+  not read `interface-guidelines.md` in either trial. C1 read
+  `interface-guidelines.md`, `design-principles.md`, and `design-review.md` in
+  both trials. P1 read `platform-guidance.md` and the dialog guides in both
+  trials.
+
+### Decision
+
+The skill does not earn a trigger change on this evidence. Natural coding
+tasks select it 0/12 (baseline) and 1/12 (description change), while the
+routing probes select it 12/12 only because they ask whether a skill applies.
+Forced selection shows the same outcomes as the strong baseline at about +24%
+median tokens and +42% median seconds, and it reads a mixed set of references.
+Under the starter gates, keep nothing from the description change and do not
+add trigger rules to `AGENTS.md`. Trim or remove are the candidates. The sample
+is six tasks and two trials; add held-out harder UI or review tasks before a
+final removal decision if a stronger check is needed.
+
