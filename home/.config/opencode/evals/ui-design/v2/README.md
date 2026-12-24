@@ -142,7 +142,52 @@ detects a `Dates` disclosure button, not only a `Filters` label; regrading
 C4 trial 1 keeps its fail result because the 320 px checks still fail. Full
 sensitivity stays `all_ok=true`.
 
-## Phase 2
+## Phase 2 result (2026-12-24, stamp 20261224-234426)
 
 Command: `EVAL_TASKS=C2,C4,C5,C6,C11 ./run.sh value` (5 tasks x 3 arms x 3
-trials = 45 runs). Cue phrases are in the prompts; skill names are not.
+trials = 45 runs). Cue phrases are in the prompts; skill names are not. All 45
+runs had `rc=0` and `proof_warnings=0`; system skill lists matched each arm.
+Raw rows: `~/.cache/opencode-ui-design-eval/v2/value/`.
+
+| Task | `none` | `ui-design` | `old` | Loaded runs (`ui-design` / `old`) |
+| --- | --- | --- | --- | --- |
+| C2 Drive failure | 0/3 | 0/3 | 0/3 | 0/3 / 0/3 |
+| C4 phone filters | 0/3 | 0/3 | 0/3 | 0/3 / 0/3 |
+| C5 control borders | 3/3 | 3/3 | 3/3 | 0/3 / 0/3 |
+| C6 Returns review | 1/3 | 1/3 | 1/3 | 1/3 / 1/3 |
+| C11 Order Management review | 0/3 | 0/3 | 0/3 | 3/3 / 3/3 |
+| **Pass total** | **4/15** | **4/15** | **4/15** | **4/15 / 4/15** |
+
+Review detail (recall/evidenced per trial):
+- C6: `none` 3/3, 4/4, 3/3; `ui-design` 4/4, 3/3, 3/3 (loaded trial 2: 3/3);
+  `old` 3/3, 4/4, 4/3 (loaded trial 1: 3/3).
+- C11: `none` 2/2, 3/3, 2/1; `ui-design` 2/2, 1/1, 0/0 (all loaded); `old`
+  2/2, 2/2, 2/2 (all loaded).
+
+Reference reach on loaded runs was good: `ui-design` read `design-review.md`,
+`design-principles.md`, `interface-guidelines.md`, and checklist files on C6/C11;
+`old` read `checklist-design` checklists and `web-design-guidelines/command.md`.
+The guidance was loaded and read, but outcomes did not improve.
+
+Cost medians over 15 runs per arm:
+- `none`: non-cached 92,842 tokens, total 926,751, cache read 777,472, 235 s.
+- `ui-design`: +11.8% non-cached (103,780), +4.7% total (970,512), 170 s.
+- `old`: +3.5% non-cached (96,074), +9.3% total (1,013,108), 207 s.
+
+The second differences are inside the noise floor. A/A report over 45 repeated
+pairs: non-cached median absolute delta 26.4% (max 97.4%), total 41.1% (max
+153.7%), seconds 33.5% (max 94.0%); outcome disagreement 6/45 pairs. Baseline C4
+was 1/3 in calibration and 0/3 in the value run.
+
+Gate check: the pre-agreed gain rule needs at least 3 more passing runs than
+baseline (>= 7/15) and no task drop of 2 or more trials. No arm improved over
+4/15. On loaded runs the skill did not help: C6 loaded pair failed (3/3) where
+the baseline trial passed (4/4); C11 loaded trials dropped to recall 1 and 0 in
+two runs against baseline 3 and 2. Cue phrases did not load a skill on any fix
+task (0/9 for each skill arm).
+
+Decision candidate: **remove `ui-design`**. No arm met the value gate, loaded
+runs showed no outcome gain, and trimming a subset is not supported by any
+observed gain. Phase 3 (cue check) is skipped because there is no winner.
+Pointers in `~/work/airrlabs/adam/AGENTS.md` and `verify-pim-ui` must change if
+the skill is removed.

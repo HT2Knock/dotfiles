@@ -497,3 +497,44 @@ add trigger rules to `AGENTS.md`. Trim or remove are the candidates. The sample
 is six tasks and two trials; add held-out harder UI or review tasks before a
 final removal decision if a stronger check is needed.
 
+
+## Plan v2: real failures, isolated harness, three arms (2026-12-24)
+
+The v2 harness and task files live in
+`~/dotfiles/home/.config/opencode/evals/ui-design/v2/`. It uses a separate
+session DB, removes `opencode_session_*` tools, pins fixtures at before commits
+with no history, controls arms with per-arm config skill permissions, and runs
+three agents in parallel with serialized checks. Sensitivity passed for all
+nine tasks; `./run.sh sensitivity` prints `all_ok=true`.
+
+### Phase 1 calibration
+
+27 baseline runs (arm `none`, 3 trials, 3 parallel; all `rc=0`, proof clean).
+Kept tasks with 2/3 or fewer passes: C2 0/3, C4 1/3, C5 2/3, C6 1/3, C11 0/3.
+Dropped tasks because baseline passed 3/3: C3, C7, C9, C12. The C12 hidden test
+was corrected after calibration to stop requiring removal of valid code wording;
+regrading the same three saved runs gave 3/3 pass. Raw data:
+`~/.cache/opencode-ui-design-eval/v2/calibrate/`.
+
+### Phase 2 value test
+
+45 paired runs (5 kept tasks x 3 arms x 3 trials; all `rc=0`, proof clean).
+Pass totals were equal: `none` 4/15, `ui-design` 4/15, `old` 4/15. Each skill
+arm loaded a skill in 4/15 runs (all on review tasks C6 and C11; 0/9 fix runs).
+On loaded runs the skill gave no gain: C6 `ui-design` loaded trial failed 3/3
+where baseline trial passed 4/4; C11 `ui-design` loaded trials scored recall
+2, 1, 0 against baseline 2, 3, 2, and `old` loaded trials scored 2, 2, 2.
+References were read on loaded runs, so reach was adequate and use was not.
+Overall medians: `none` 92,842 non-cached tokens / 926,751 total / 235 s;
+`ui-design` +11.8% / +4.7% / 170 s; `old` +3.5% / +9.3% / 207 s. The A/A noise
+floor disallows reading the lower seconds as a win: non-cached median absolute
+delta 26.4%, outcome disagreement 6/45 pairs. Raw data:
+`~/.cache/opencode-ui-design-eval/v2/value/`.
+
+### v2 decision candidate
+
+No arm met the pre-agreed +3 passing-run gain rule, and loaded runs showed no
+outcome gain. Phase 3 cue tuning is skipped because there is no winner. The
+supported decision is to remove `ui-design`, then update
+`~/work/airrlabs/adam/AGENTS.md` and `verify-pim-ui` pointers. No deletion was
+applied without user confirmation.
