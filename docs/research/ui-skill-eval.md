@@ -401,9 +401,14 @@ selected, so their token and time deltas are model variance, not skill cost.
 - **Baseline is strong.** `without` passed every deterministic check in 11 of
   12 runs and matched 5/5 recall on both review tasks. The skill showed no
   outcome gain in the single loaded pair and about doubled token use.
-- **Visual preference is unverified.** Six randomized pairs are ready in
-  `~/.cache/opencode-ui-design-eval/blind/current/`; the key is in
-  `blind/key.json`. User review is pending.
+- **Visual preference is inconclusive.** Six randomized pairs were generated
+  in `~/.cache/opencode-ui-design-eval/blind/current/` (key: `blind/key.json`).
+  The user reviewed them and reported the pages are barely different, with at
+  most a slight impression of one side being less cluttered/more minimalist,
+  and stated a preference for minimalist design. The skill loaded in 0 of the
+  12 `with` runs for B1, B2, and R1, so those six pairs compare two baseline
+  runs and cannot measure a skill visual effect. Record no win/loss/tie
+  counts; visual preference for the skill content is unmeasured.
 - **Do not tune content from one loaded pair.** The next change should target
   skill selection in real tasks, then be rerun on these tasks plus an
   explicit-use slice to test the body and references separately. Under the

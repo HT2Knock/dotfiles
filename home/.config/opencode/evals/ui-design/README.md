@@ -127,10 +127,13 @@ the skill never loaded, so no skill-content effect was applied.
 - **Baseline is strong.** `without` passed 11/12 task runs on every
   deterministic check except B2 trial 2. The skill showed no outcome gain in the
   single run that loaded it, and about doubled token use.
-- **No visual preference claim yet.** `make-blind-pairs.py` wrote six
-  randomized screenshot pairs to
-  `~/.cache/opencode-ui-design-eval/blind/current/`; the key is in
-  `blind/key.json`. User review is pending, so visual preference is unverified.
+- **No visual preference result.** The user reviewed the six blind pairs and
+  reported that the pages are barely different, with at most a slight
+  impression of one side being less cluttered/more minimalist, and stated a
+  preference for minimalist design. In all six reviewed pairs (B1, B2, R1,
+  trials 1-2), the `with` run loaded the skill 0 times, so the pairs compare
+  two baseline runs and cannot measure a skill visual effect. Record visual
+  preference as inconclusive; no win/loss/tie counts.
 - **Next change should target selection, not more rules.** Do not tune the
   skill body from one loaded pair. First measure why real task prompts do not
   select `ui-design` (for example, test matching wording or a trigger change
