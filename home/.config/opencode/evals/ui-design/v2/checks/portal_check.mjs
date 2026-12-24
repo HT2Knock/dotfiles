@@ -375,7 +375,7 @@ async function runC4(browser, base, outdir, stubBase) {
       for (let i = 0; i < count; i += 1) {
         const button = candidates.nth(i);
         const name = await safe(() => button.innerText(), "");
-        if (!/filter/i.test(name)) continue;
+        if (!/filter|date/i.test(name)) continue;
         toggleBox = await safe(() => button.boundingBox(), null);
         await button.click();
         await page.waitForTimeout(200);
@@ -385,7 +385,7 @@ async function runC4(browser, base, outdir, stubBase) {
       const opened = await safe(() => page.locator("#from").isVisible(), false);
       const todayVisible = await safe(() => page.getByRole("link", { name: "Today" }).first().isVisible(), false);
       const expanded = await safe(async () => {
-        const button = page.locator('button[aria-expanded]').filter({ hasText: /filter/i }).first();
+        const button = page.locator('button[aria-expanded]').filter({ hasText: /filter|date/i }).first();
         return (await button.count()) > 0 && (await button.getAttribute("aria-expanded")) === "true";
       }, false);
       filtersUsable = opened && todayVisible && expanded;

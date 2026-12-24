@@ -105,3 +105,44 @@ elements does not pass.
   removed all 7 `opencode_session_*` tools with none left. Sessions stayed in
   the eval DB and not in the daily DB.
 - Phase 1 is blocked on user review of the 9 prompts and checks.
+
+## Phase 1 result (2026-12-24, stamp 20261224-231333)
+
+27 baseline runs, arm `none`, 3 trials per task, 3 agents in parallel. All 27
+runs had `rc=0`, `proof_warnings=0`, and the exact empty UI skill list. No run
+loaded a UI skill. Raw rows:
+`~/.cache/opencode-ui-design-eval/v2/calibrate/`.
+
+| Task | Baseline pass | Keep? | Notes |
+| --- | --- | --- | --- |
+| C2 Drive failure | 0/3 | keep | Trials focus the alert but not the copy status or reopened input |
+| C3 error association | 3/3 | drop | Deterministic ARIA/focus passed all trials |
+| C4 phone filters | 1/3 | keep | Trial 1 compact at 390 px but fails 320 px checks; trial 2 passes; trial 3 does not collapse |
+| C5 control borders | 2/3 | keep | Trial 3 fixes `--input` but the outline button still has no visible border |
+| C6 Returns review | 1/3 | keep | Recall 3, 3, 4; structured and useful signal |
+| C7 listing box | 3/3 | drop | Separate DOM fields passed all trials |
+| C9 status region | 3/3 | drop | ARIA fix passed all trials |
+| C11 Order Management review | 0/3 | keep | Recall 2, 1, 2; strong review signal |
+| C12 manual order copy | 3/3 | drop | See check correction below |
+
+Kept for Phase 2: C2, C4, C5, C6, C11 (5 tasks).
+
+A/A noise floor from 27 repeated same-arm pairs: non-cached tokens median
+absolute delta 28.1% (max 134.6%), total tokens 26.5% (max 151.6%), seconds
+31.8% (max 92.1%); outcome disagreement 6/27 pairs. The noise floor is high,
+so only the pre-agreed +3-run gain rule counts.
+
+Check correction after Phase 1: the original C12 hidden test also required
+removing "sellable L1 Assortment code" and generic guide rows. Those rows are
+not required by the prompt's "remove restated facts" wording. The corrected
+test requires removing the manual-only restatement and keeps the accepted code
+words. Regrading the same 3 saved runs gives 3/3 pass, so C12 is dropped. The
+original rows are kept in `tasks-before-regrade.jsonl`. The C4 check now also
+detects a `Dates` disclosure button, not only a `Filters` label; regrading
+C4 trial 1 keeps its fail result because the 320 px checks still fail. Full
+sensitivity stays `all_ok=true`.
+
+## Phase 2
+
+Command: `EVAL_TASKS=C2,C4,C5,C6,C11 ./run.sh value` (5 tasks x 3 arms x 3
+trials = 45 runs). Cue phrases are in the prompts; skill names are not.
