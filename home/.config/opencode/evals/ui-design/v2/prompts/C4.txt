@@ -1,0 +1,3 @@
+On a 390 px phone, the My uploads search and date filter card takes about 290 px above the first record, so staff must scroll past the filters to see an upload. Staff mostly log returns and the list is secondary. Make the filters compact on a phone so the first record is easy to see, while keeping search, dates, and quick date filters usable. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

@@ -1,0 +1,75 @@
+{
+  "C2": {
+    "repo": "partner-portal",
+    "before": "a5c29ec0c9cad8b175296df5132d2ad03f8ef613",
+    "fix": "60c6549c7319e25822a84e4b36e5de4267253f5f",
+    "mode": "fix",
+    "checker": "portal",
+    "check_arg": "C2"
+  },
+  "C3": {
+    "repo": "partner-portal",
+    "before": "db47b820aa14659a5413df9f9313de1dd80d8c6f",
+    "fix": "1c2f8a81861784b0571e573a6c922c5be6393370",
+    "mode": "fix",
+    "checker": "portal",
+    "check_arg": "C3"
+  },
+  "C4": {
+    "repo": "partner-portal",
+    "before": "4058373a441b4ecad126f797a0cea0468788b44f",
+    "fix": "f3117875f57d71da3ffde2a862713174cba95a34",
+    "mode": "fix",
+    "checker": "portal",
+    "check_arg": "C4"
+  },
+  "C5": {
+    "repo": "partner-portal",
+    "before": "afcad53711415c00d807829781e5660979f8393e",
+    "fix": "7e15b10eface5abc04f9c0a438cb3ed41eee56b9",
+    "mode": "fix",
+    "checker": "portal",
+    "check_arg": "C5"
+  },
+  "C6": {
+    "repo": "partner-portal",
+    "before": "7e15b10eface5abc04f9c0a438cb3ed41eee56b9",
+    "fix": "8ef99f868b8f743d1d009e7c8c59feb71a2f4c9c",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "C6",
+    "seed": "seeds/C6.py"
+  },
+  "C7": {
+    "repo": "pim-ui",
+    "before": "472614824cc0501105f9e62e8b74875f7c4c556b",
+    "fix": "a0497f13ae76e42c6a865e4025302629077e8f8b",
+    "mode": "fix",
+    "checker": "jest",
+    "check_arg": "C7"
+  },
+  "C9": {
+    "repo": "pim-ui",
+    "before": "3683056926e97351e1b1fc91f3f0a454046594cb",
+    "fix": "13a699a489cddae5a0295ab98e25c44a196979ac",
+    "mode": "fix",
+    "checker": "jest",
+    "check_arg": "C9"
+  },
+  "C11": {
+    "repo": "pim-ui",
+    "before": "f2c38326f7ee251967d87080c3c40eac2639584b",
+    "fix": "7df7399bb3af5b450d72d8e16ff2161049e54319",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "C11"
+  },
+  "C12": {
+    "repo": "pim-ui",
+    "before": "549aa563fcac173755460d1012ffeab296122672",
+    "fix": "7f020a7d105e094dff3a3d6b9fa403763c8f10e2",
+    "mode": "fix",
+    "checker": "jest",
+    "check_arg": "C12"
+  }
+}

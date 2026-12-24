@@ -1,0 +1,3 @@
+In the manual order flow, some UI restates facts the user already knows: the product picker marks manual-only products with a "No listing" badge, and the Excel template Guide repeats long explanation rows for manual-only stores. Make the manual order UI and template Guide concise: remove restated facts while keeping the shared SKU search behavior unchanged. Follow modern UI and UX practice.
+
+Do not start a dev server; the evaluator runs the checks.

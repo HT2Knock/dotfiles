@@ -1,0 +1,5 @@
+1. High, page.tsx:341: OrderErrorState is inside the motion.div that sets opacity 0.4 while a retry is in flight, so the error text and Retry button are dimmed below 4.5:1 contrast and look disabled. Fix: move the error state outside the dimming wrapper.
+2. Medium, page.tsx:295: the page announces "Orders did not load" in both a role="alert" region and a role="status" live region, so screen readers announce the failure twice. Fix: keep one live region.
+3. Medium, OrderExportModal.tsx:164: the DialogContent has no maximum height or vertical scroll, so the export dialog can overflow and be cut off on short screens. Fix: add max-h-[90vh] and overflow-y-auto.
+4. Low, panelParts.tsx:112 and OrderExportModal.tsx:164: the side panel sheet and export dialog lack overscroll-contain, so scrolling allows scroll chaining to the page behind. Fix: add overscroll-contain.
+5. Medium, OrderCard.tsx:57, OrderSidePanel.tsx:423, primitives.tsx:404: order IDs, request IDs, SKUs, AIRR codes, tracking numbers, and warehouse IDs lack translate="no", so browser translation can change these identifiers. Fix: add translate="no" to code and identifier spans.

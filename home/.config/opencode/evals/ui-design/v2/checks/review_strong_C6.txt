@@ -1,0 +1,5 @@
+1. High, layout: the fixed bulk action bar covers the pager on phones. In the 320 px screenshot the Previous/Next controls sit behind the Bulk actions region. Evidence: ReturnsList.tsx bulk actions region and mobile screenshot. Fix: reserve bottom space equal to the bar height.
+2. Medium, wrapping: platform status codes break mid-word. `BUYER_SHIPPED_ITEM` uses `break-all` in `PlatformStatusValue` and splits inside words. Evidence: ReturnsList.tsx. Fix: allow wrapping after underscores.
+3. Medium, contrast: muted text on a muted surface is below 4.5:1. `--muted-foreground` on `--muted` is about 4.4:1 in light theme. Evidence: globals.css. Fix: darken the muted-foreground token.
+4. Medium, layout: a wrapped Pending Refund badge is clipped on desktop because the badge has a fixed height. Evidence: ReturnsList.tsx and desktop screenshot. Fix: let the badge grow vertically.
+5. Medium, validation: opening the Brand picker shows its required-field error behind the dialog because onBlur fires while the popover opens. Evidence: ClientAccountPicker.tsx onBlur. Fix: wait until the picker closes before validation.

@@ -1,0 +1,3 @@
+When a Google Drive video copy fails on the Log damaged return form, the error is easy to miss, the failed link disappears from the card, and reopening the link panel starts empty. Fix the failure flow so the user sees the failure, keeps the link, and can retry it. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

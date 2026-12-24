@@ -1,0 +1,3 @@
+When a filter is active on Order Management, the empty state shows a Clear filters button. Screen-reader users hear the button as part of the status message, and it can be announced as live content. Fix the empty state so the status message is announced separately from the button. Follow modern UI and UX practice.
+
+Do not start a dev server; the evaluator runs the checks.

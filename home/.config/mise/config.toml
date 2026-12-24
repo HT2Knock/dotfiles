@@ -54,6 +54,7 @@ gitleaks = "latest"
 yt-dlp = "latest"
 
 "aqua:go-delve/delve" = "latest"
+mitmproxy = "latest"
 
 [tools."github:microsoft/vscode-js-debug"]
 version = "latest"

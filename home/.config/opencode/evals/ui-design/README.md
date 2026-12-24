@@ -6,6 +6,9 @@ copies of `partner-portal` pinned at commit `0ac2c11`. It measures trigger
 accuracy, reference reach, deterministic browser outcomes, review recall, cost,
 and time.
 
+The plan v2 harness and task suite are in `v2/README.md`. V0 history stays
+below.
+
 Design notes and sources: `~/dotfiles/docs/research/ui-skill-eval.md`.
 
 ## Run it

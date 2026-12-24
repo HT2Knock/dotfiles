@@ -1,0 +1,3 @@
+On the Log damaged return form, when validation or the server rejects a submit, the errors are easy to miss and screen readers do not announce them. Field errors are plain text with no link to their field, and a server error appears at the top of the page without moving focus or scrolling into view. Fix the error experience so field and server errors are announced and brought into view. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.
