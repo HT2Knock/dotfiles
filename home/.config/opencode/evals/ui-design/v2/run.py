@@ -38,8 +38,12 @@ ARM_SKILLS = {
     "old": ["checklist-design", "web-design-guidelines", "modern-web-guidance"],
     "impeccable": ["impeccable"],
     "uipro": ["ui-ux-pro-max"],
+    "walk": ["ui-design"],
+    "scan": ["ui-design"],
 }
 EXPECTED_SKILLS = ARM_SKILLS
+VARIANTS = BASE_ROOT / "variants"
+VARIANT_ARMS = {"walk", "scan"}
 EXTERNAL_SOURCES = {
     "impeccable": EXTERNAL / "impeccable/.opencode/skills/impeccable",
     "ui-ux-pro-max": EXTERNAL / "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
@@ -174,7 +178,9 @@ def make_arm_config(root, arm):
         os.symlink(entry, dest / "skills" / entry.name)
 
     for skill in ARM_SKILLS[arm]:
-        if arm == "old":
+        if arm in VARIANT_ARMS:
+            source = VARIANTS / arm / skill
+        elif arm == "old":
             source = root / "old-skills" / "skills" / skill
         elif skill in EXTERNAL_SOURCES:
             source = EXTERNAL_SOURCES[skill]
