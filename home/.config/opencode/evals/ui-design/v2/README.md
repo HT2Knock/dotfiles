@@ -333,3 +333,35 @@ Plan: arms `none`, `ui-design`, `scan`, `EVAL_FORCE=1`, 3 trials, 18 runs.
 Adoption rule, fixed now: `scan` goes into the real skill only if its
 evidenced total over H1+H2 is at least 3 above both `none` and `ui-design`
 (out of 30) and no H task drops by 2 or more against `none`.
+
+## Held-out result (2026-12-25, root `v2/heldout`)
+
+18 runs (H1, H2 x none, ui-design, scan x 3), forced load, all `rc=0`, proof
+clean. Answer-only grades.
+
+| Arm | H1 evidenced | H2 evidenced | Evidenced /30 | Raw recall /30 | Passes |
+| --- | --- | --- | --- | --- | --- |
+| none | 2,0,0 | 2,1,2 | 7 | 9 | 0/6 |
+| ui-design forced | 1,0,2 | 1,3,3 | 10 | 17 | 0/6 |
+| scan | 3,2,4 | 3,2,3 | 17 | 20 | 1/6 |
+
+Pre-registered rule (evidenced): scan +10 over none, +7 over ui-design, no
+task drop. Rule met. On raw recall (no evidence check) scan is +11 over none
+and +3 over ui-design, exactly at the threshold. Part of the evidenced gap is
+reporting: `none` runs found the disabled Create defect but cited shortened
+file names (`CreateDialog:86`), which the strict evidence check does not
+accept. The walk's `file:line` table makes findings checkable, which is itself
+a goal of the change.
+
+Per defect (evidenced, scan vs none): H1 decorative icons 2 vs 0 (no scan
+detector; found through the walk), placeholders 2 vs 0, disabled Create 2 vs 1,
+colSpan 1 vs 0, long content 2 vs 1; H2 counts 3 vs 0, bare dash 2 vs 2, table
+scope 3 vs 3. No arm found the H2 default-sort or Retry-copy defects.
+
+Cost medians: scan H1 1.52M total / 534 s, H2 815k / 377 s; none H1 978k /
+267 s, H2 1.60M / 316 s.
+
+Decision: port the scan variant (walk + `scripts/scan-ui.py`) into
+`~/src/agent-skills/skills/ui-design`, commit `skills: walk interface rules
+and scan source in ui-design reviews`. Rendered-behavior defects (C6) are not
+helped and stay a candidate for property-based checks.
