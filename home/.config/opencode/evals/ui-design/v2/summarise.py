@@ -11,9 +11,9 @@ import sys
 
 ROOT = pathlib.Path(os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/.cache/opencode-ui-design-eval/v2/calibrate"))
 DB = ROOT / "opencode.db"
-SKILLS = ["ui-design", "checklist-design", "web-design-guidelines", "modern-web-guidance"]
+SKILLS = ["ui-design", "checklist-design", "web-design-guidelines", "modern-web-guidance", "impeccable", "ui-ux-pro-max"]
 REF_RE = re.compile(
-    r"skills/(ui-design|checklist-design|web-design-guidelines|modern-web-guidance)/([A-Za-z0-9_./-]+\.(?:md|ts|tsx|js|json))"
+    r"skills/(ui-design|checklist-design|web-design-guidelines|modern-web-guidance|impeccable|ui-ux-pro-max)/([A-Za-z0-9_./-]+\.(?:md|ts|tsx|js|json|csv|py))"
 )
 
 

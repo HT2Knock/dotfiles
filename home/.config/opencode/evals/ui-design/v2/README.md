@@ -191,3 +191,70 @@ runs showed no outcome gain, and trimming a subset is not supported by any
 observed gain. Phase 3 (cue check) is skipped because there is no winner.
 Pointers in `~/work/airrlabs/adam/AGENTS.md` and `verify-pim-ui` must change if
 the skill is removed.
+
+## Grader fix: answer-only review grading (2026-12-25)
+
+`review_check.py` read all of `out.txt`, which holds shell tool output as well
+as the report. Text that the agent printed with a shell command (a test file,
+a skill file, a contrast script, Impeccable engine output) could match a
+defect pattern that the report never stated. `regrade_review.py <root>` writes
+`answer.txt` from the session's assistant text parts and grades that; results
+are in `tasks-answer.jsonl`. Regrade changed 4 calibrate rows, 6 value rows,
+and 11 force rows, in every arm including `none`. Example: `C6-none-2` got
+contrast credit from a printed test file; the three Impeccable C6 runs got
+picker-validation credit from engine output. Treat answer-only grades as the
+only valid review scores. Corrected review totals: calibrate C6 0/3, C11 0/3;
+value C6 0/3 in every arm; C11 recall sums none 5, ui-design 3, old 6.
+
+## Forced-load comparison with popular skills (2026-12-25, stamp 20261225-101449)
+
+Question from the user: with the skill triggered by the user, do the own skills
+point to the right guidance and cover more than popular UI skills, and does a
+list of things to flag help a cheap model? Arms: `none`, `ui-design`, `old`,
+`impeccable` (pbakaus/impeccable `dfc1d23`, `.opencode` copy, engine download
+allowed), `uipro` (nextlevelbuilder/ui-ux-pro-max-skill `b3e87f8`). Skill arms
+get `EVAL_FORCE=1`, which appends "Use the <skill> skill." Tasks C6 and C11, 3
+trials, 30 runs, all `rc=0`, `proof_warnings=0`, every skill arm loaded 3/3.
+Root: `~/.cache/opencode-ui-design-eval/v2/force/`.
+
+Static coverage (`coverage.py`, regex candidates over 30 checks; spot-checked):
+ui-design 28, old 28, impeccable 18, uipro 19. The 15 modern web platform
+checks are nearly all only in ui-design/old. Rules for C11.2 (duplicate
+announcement), C11.4 (overscroll), and C11.5 (`translate="no"`) exist only in
+ui-design/old.
+
+Answer-only recall (sum of 15 defect slots per task over 3 trials; pass needs
+recall >= 4 and evidence >= 4):
+
+| Arm | C6 recall | C6 pass | C11 recall | C11 pass | Defects found /30 |
+| --- | --- | --- | --- | --- | --- |
+| none | 9 | 0/3 | 6 | 0/3 | 15 |
+| ui-design | 10 | 1/3 | 7 | 0/3 | 17 |
+| old | 10 | 1/3 | 5 | 0/3 | 15 |
+| impeccable | 10 | 1/3 | 6 | 0/3 | 16 |
+| uipro | 10 | 2/3 | 5 | 0/3 | 15 |
+
+Pointer analysis (`pointer.py`; "exposed" = a skill tool result matched the
+defect's rule pattern):
+
+- Per-defect signals across calibrate, value, and force (`*` = forced):
+  overscroll none 0/9, ui-design* 3/3 (exposed 3/3); muted contrast none 0/9,
+  ui-design* 2/3, impeccable* 2/3, uipro* 2/3, old* 1/3; export dialog
+  overflow none 7/9, ui-design* 0/3, ui-design natural 1/3.
+- `translate="no"`: exposed in 6/6 forced ui-design/old runs plus 6/6 loaded
+  value runs; found 0/12. Picker validation: found 0 in every arm.
+- Exposed-then-found: ui-design 5/9, old 9/19, impeccable 5/6, uipro 8/10.
+  Old exposes the most guidance and converts the least.
+
+Cost: Impeccable runs two critique subagents per run, which the per-session
+summary does not count. Including children, median total tokens were about
+3.5M (C6) and 7.6M (C11) against `none` 2.0M and 1.4M; median seconds 725 and
+585 against 359 and 369. Other arms stayed inside the A/A noise floor
+(non-cached median abs delta 27.3%, outcome disagreement 10/30 pairs).
+
+Reading: no arm clears the noise floor on totals. Forced ui-design gives one
+repeatable gain (overscroll 3/3 vs 0/9) and one repeatable loss (export dialog
+overflow 0/3 vs 7/9), which points to attention moved, not added. Coverage and
+pointers of the own skills are better than the popular skills, but a read rule
+is not applied reliably (`translate="no"` 0/12). The next test is a review
+procedure that walks each rule against the code, not more coverage.

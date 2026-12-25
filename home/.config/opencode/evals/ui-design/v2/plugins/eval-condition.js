@@ -7,6 +7,8 @@ const UI_SKILLS = [
   "checklist-design",
   "web-design-guidelines",
   "modern-web-guidance",
+  "impeccable",
+  "ui-ux-pro-max",
 ];
 const SESSION_TOOL_PREFIX = "opencode_session_";
 const SESSION_POINTER = "tools.opencode.session.";

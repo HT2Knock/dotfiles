@@ -23,17 +23,38 @@ LIVE_CONFIG = pathlib.Path.home() / ".config/opencode"
 OLD_SKILLS_REF = os.environ.get("EVAL_OLD_SKILLS_REF", "5ab711d^")
 OLD_SKILLS_REPO = pathlib.Path.home() / "src/agent-skills"
 MODEL = os.environ.get("EVAL_MODEL", "opencode-go/deepseek-v4.1-flash")
-UI_SKILLS = ["ui-design", "checklist-design", "web-design-guidelines", "modern-web-guidance"]
+EXTERNAL = BASE_ROOT / "external"
+UI_SKILLS = [
+    "ui-design",
+    "checklist-design",
+    "web-design-guidelines",
+    "modern-web-guidance",
+    "impeccable",
+    "ui-ux-pro-max",
+]
 ARM_SKILLS = {
     "none": [],
     "ui-design": ["ui-design"],
     "old": ["checklist-design", "web-design-guidelines", "modern-web-guidance"],
+    "impeccable": ["impeccable"],
+    "uipro": ["ui-ux-pro-max"],
 }
-EXPECTED_SKILLS = {
-    "none": [],
-    "ui-design": ["ui-design"],
-    "old": ["checklist-design", "web-design-guidelines", "modern-web-guidance"],
+EXPECTED_SKILLS = ARM_SKILLS
+EXTERNAL_SOURCES = {
+    "impeccable": EXTERNAL / "impeccable/.opencode/skills/impeccable",
+    "ui-ux-pro-max": EXTERNAL / "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
 }
+FORCE = os.environ.get("EVAL_FORCE") == "1"
+
+
+def force_suffix(arm):
+    skills = ARM_SKILLS[arm]
+    if not FORCE or not skills:
+        return ""
+    if len(skills) == 1:
+        return f"\n\nUse the {skills[0]} skill."
+    names = ", ".join(skills[:-1]) + f", and {skills[-1]}"
+    return f"\n\nUse the {names} skills."
 
 TASKS = json.loads((HERE / "tasks.json").read_text())
 PRINT_LOCK = threading.Lock()
@@ -155,6 +176,8 @@ def make_arm_config(root, arm):
     for skill in ARM_SKILLS[arm]:
         if arm == "old":
             source = root / "old-skills" / "skills" / skill
+        elif skill in EXTERNAL_SOURCES:
+            source = EXTERNAL_SOURCES[skill]
         else:
             source = pathlib.Path.home() / "src/agent-skills/skills" / skill
         if not source.exists():
@@ -336,7 +359,7 @@ def run_one(stamp, task_id, meta, arm, trial):
     run_base = RUN_CONTEXT["runs"] / stamp / f"{run_name}"
     fixture = run_base / "repo"
     run_base.mkdir(parents=True, exist_ok=True)
-    prompt = (HERE / "prompts" / f"{task_id}.txt").read_text().strip()
+    prompt = (HERE / "prompts" / f"{task_id}.txt").read_text().strip() + force_suffix(arm)
     try:
         make_fixture(meta["repo"], meta["before"], fixture)
         seed = meta.get("seed")
@@ -427,6 +450,8 @@ def run_tasks(root, arms, task_ids, trials):
                 "tasks": task_ids,
                 "trials": trials,
                 "old_skills_ref": OLD_SKILLS_REF,
+                "force": FORCE,
+                "prompt_suffix": {arm: force_suffix(arm) for arm in arms},
             },
             indent=2,
         )
