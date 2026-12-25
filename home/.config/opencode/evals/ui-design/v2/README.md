@@ -258,3 +258,53 @@ overflow 0/3 vs 7/9), which points to attention moved, not added. Coverage and
 pointers of the own skills are better than the popular skills, but a read rule
 is not applied reliably (`translate="no"` 0/12). The next test is a review
 procedure that walks each rule against the code, not more coverage.
+
+## Review-procedure variants: walk and scan (2026-12-25, root `v2/variant`)
+
+The forced comparison showed that the model reads the right rule and does not
+apply it (`translate="no"` exposed 12 times, found 0). Two variants of
+`ui-design` test a fix taken from the upstream sources. The variants are copies
+under `~/.cache/opencode-ui-design-eval/v2/variants/`; the SKILL.md diffs and
+the script are kept in `variants/` here. The real skill is unchanged.
+
+- `walk`: the review step makes the model mark every rule in
+  `interface-guidelines.md` flagged (`file:line`), clear, or not applicable,
+  with a coverage table per section. Source: Checklist-Design `audit.md` (one
+  row per checklist item, in order, never skip).
+- `scan`: `walk` plus `scripts/scan-ui.py`, run first; the model keeps or drops
+  each hit. Sources: Google modern-web-guidance `legacy-scan` (scan, then
+  keepWhen/dropWhen check) and Impeccable `detect`. Each detector maps to an
+  existing rule line; no rule was added.
+
+Upstream check: vercel-labs/web-interface-guidelines and Checklist-Design/skills
+have no commits after the pinned revisions; GoogleChrome/modern-web-guidance is
+at `f86bda7` (v1.0.5) against pin `583b65a`.
+
+12 runs (C6, C11 x walk, scan x 3), forced load, all `rc=0`, proof clean.
+Answer-only grades (the summary table's pass column still uses `out.txt`):
+
+| Arm | C6 recall | C6 pass | C11 recall | C11 pass | Found /30 |
+| --- | --- | --- | --- | --- | --- |
+| none (force run) | 3,3,3 | 0/3 | 2,1,3 | 0/3 | 15 |
+| ui-design forced | 3,4,3 | 1/3 | 3,2,2 | 0/3 | 17 |
+| walk | 3,4,3 | 1/3 | 3,2,4 | 1/3 | 19 |
+| scan | 3,5,2 | 1/3 | 5,5,4 | 3/3 | 24 |
+
+C11 per defect for scan: dimmed error 2/3, duplicate live region 3/3, export
+dialog overflow 3/3, overscroll 3/3, `translate="no"` 3/3. Walk: `translate="no"`
+2/3 and overscroll 3/3, but duplicate live region fell to 1/3 (none 3/3).
+Exposed-then-found: scan 12/14, walk 6/9, ui-design forced 5/9. Before this,
+no C11 run in calibrate, value, or force passed (0/33).
+
+C6 did not move: its defects are rendered-layout and behavior issues that the
+code rules and the scan do not target.
+
+Cost medians: scan C6 718k total / 290 s, C11 1.79M / 508 s; walk C6 1.25M /
+448 s, C11 982k / 444 s; none (force) C6 2.03M / 359 s, C11 1.35M / 369 s.
+
+Caveat: the scan's identifier, overscroll, live-region, fixed-layer, and
+break-all detectors were written after the C11 and C6 keys were known, and they
+match C11.2, C11.4, C11.5, C6.1, and C6.2. The C11 gain can be test fit. Export
+dialog overflow (no detector) went from 0/3 (ui-design forced) to 3/3, which
+is some evidence against pure fit. Held-out review tasks are required before
+the variant goes into the real skill.

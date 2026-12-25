@@ -1,0 +1,25 @@
+--- /Users/ht2knock/src/agent-skills/skills/ui-design/SKILL.md	2026-12-24 15:57:45
++++ /Users/ht2knock/.cache/opencode-ui-design-eval/v2/variants/walk/ui-design/SKILL.md	2026-12-25 11:53:24
+@@ -46,11 +46,17 @@
+ 
+ 1. Read `references/design-review.md` and choose audit against a matching
+    checklist, or critique when no checklist fits or the request is narrow.
+-2. Use `references/design-principles.md` for visual craft findings and
+-   `references/interface-guidelines.md` for code-level accessibility, focus,
+-   forms, motion, typography, content, and performance checks.
+-3. Read `references/checklists/index.md` only to select a matching checklist.
+-4. Keep the review read-only unless the user asks for changes. Report the
++2. Use `references/design-principles.md` for visual craft findings.
++3. When source is in scope, walk `references/interface-guidelines.md` rule by
++   rule against the code. Do not stop at the rules you remember. For each
++   section under "Rules", in order, search the target files for what each rule
++   names (an attribute, a class, a pattern) and give every rule one mark:
++   flagged (with `file:line`), clear, or not applicable. Put a coverage table in
++   the report: one row per section, with the flagged rules and their `file:line`,
++   and the count of rules marked clear and not applicable. Every flagged rule
++   also becomes a finding.
++4. Read `references/checklists/index.md` only to select a matching checklist.
++5. Keep the review read-only unless the user asks for changes. Report the
+    evidence you actually saw and any gap a screenshot would settle.
+ 
+ ### Fix a specific issue
