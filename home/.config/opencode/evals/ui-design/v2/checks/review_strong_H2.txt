@@ -1,0 +1,5 @@
+1. Medium, InventoryLedgerTable.tsx:106: aria-sort is undefined for the default sort because sortBy is not set, so screen readers do not hear the initial order. Fix: default sortBy to the default sort field.
+2. Low, InventoryLedgerErrorState.tsx:20: the copy says "Select Retry" even when no Retry button is offered (canRetry false or 400/403/404). Fix: add the Retry sentence only when Retry renders.
+3. Low, InventoryLedgerTable.tsx:174: a missing warehouse name renders a bare em dash, which a screen reader reads as nothing useful. Fix: aria-hidden dash plus sr-only "Not available".
+4. Low, WmsSyncDialog.tsx:278: the failed L1 SKU table headers lack scope="col" and the table has no caption. Fix: add scope and an sr-only caption.
+5. Low, PaginationControls.tsx:56 and WmsSyncDialog.tsx:190: counts print raw numbers without thousands separators. Fix: format them with formatCount or Intl.NumberFormat.

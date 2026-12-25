@@ -1,0 +1,5 @@
+1. Low, virtual-buffer-stock/page.tsx:348 and FixedAmountOneOffPage.tsx:380: the Loader2, Download, Plus and RotateCcw icons are decorative but lack aria-hidden="true". Fix: add aria-hidden.
+2. Low, FixedAmountOneOffPage.tsx:649: the placeholder "Enter a quantity greater than current" is an instruction, not an example, and does not end with an ellipsis. Fix: placeholder "e.g. 1,500…" and put the instruction in a hint.
+3. Medium, FixedAmountCreateDialog.tsx:235: the Create button is disabled with no reason shown, so the user does not know what is missing. Fix: show a hint that says what to pick or fix.
+4. Low, virtual-buffer-stock/page.tsx:500: the loading, error and empty rows use a hard-coded colSpan={16} that does not follow the column count. Fix: colSpan={COLUMNS.length + 1}.
+5. Medium, virtual-buffer-stock/page.tsx:150: the listing name has no line-clamp and the L3 code column is whitespace-nowrap, so long names and codes widen the table. Fix: line-clamp-2 with min-w-0 and allow the code to wrap.

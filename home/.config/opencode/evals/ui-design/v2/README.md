@@ -308,3 +308,28 @@ match C11.2, C11.4, C11.5, C6.1, and C6.2. The C11 gain can be test fit. Export
 dialog overflow (no detector) went from 0/3 (ui-design forced) to 3/3, which
 is some evidence against pure fit. Held-out review tasks are required before
 the variant goes into the real skill.
+
+## Held-out review tasks H1, H2 (pre-registered 2026-12-25, before any run)
+
+Written after `variants/scan-ui.py` was frozen, from fix commits that the
+scan was not written against. Keys: `keys/H1.md`, `keys/H2.md`. Prompts use
+the C11 form.
+
+| ID | Repo | Before | Fix | Scope |
+| --- | --- | --- | --- | --- |
+| H1 | pim-ui | `64faaeef` | `96ac49b5` | Virtual Buffer page and Fixed Amount components |
+| H2 | pim-ui | `7cebbbb3` | `d24b0d4b` | Inventory Ledger components and PaginationControls |
+
+No scan detector targets an H1 or H2 defect. Rejected candidate: `809c623a`
+(only 3 findable defects, one in a 1,300-line page).
+
+Grading: evidence regexes for H keys require the file or identifier from the
+key, so a general remark (for example "use Intl.NumberFormat") does not count.
+Sensitivity: strong answers 5/5 evidenced, generic weak answer 0/5. False
+positive probe: all 60 saved C6/C11 answers graded against H1 and H2 give 0
+evidenced findings. Primary metric: evidenced findings per run; pass = 4 of 5.
+
+Plan: arms `none`, `ui-design`, `scan`, `EVAL_FORCE=1`, 3 trials, 18 runs.
+Adoption rule, fixed now: `scan` goes into the real skill only if its
+evidenced total over H1+H2 is at least 3 above both `none` and `ui-design`
+(out of 30) and no H task drops by 2 or more against `none`.

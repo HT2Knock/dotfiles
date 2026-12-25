@@ -71,5 +71,23 @@
     "mode": "fix",
     "checker": "jest",
     "check_arg": "C12"
+  },
+  "H1": {
+    "repo": "pim-ui",
+    "before": "64faaeef3b1e47119c5b0fd84a5b1aa7cd2b0823",
+    "fix": "96ac49b5b446389678e1dda54caaa4304b2f4b96",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H1",
+    "held_out": true
+  },
+  "H2": {
+    "repo": "pim-ui",
+    "before": "7cebbbb31c72503dd6f69ffb818dc4b0007cc7c0",
+    "fix": "d24b0d4b6d4b2e335528f97bbf50273e1df0dce0",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H2",
+    "held_out": true
   }
 }

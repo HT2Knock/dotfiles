@@ -102,6 +102,95 @@ KEYS = {
             "evidence": r"(translate|OrderCard\.tsx|OrderSidePanel\.tsx|ReturnSidePanel\.tsx|primitives\.tsx|mono|sku|order ?id|line\s*\d+|:\d+)",
         },
     ],
+    "H1": [
+        {
+            "id": "decorative_icons_not_hidden",
+            "patterns": [
+                r"(icon|loader2|download|plus|rotateccw|svg|lucide).{0,220}(aria-hidden|decorative|hidden from (screen readers|assistive))",
+                r"(aria-hidden|decorative).{0,220}(icon|loader2|download|plus|rotateccw|svg)",
+            ],
+            "evidence": r"(virtual-buffer-stock|fixedamountoneoffpage|loader2|rotateccw)",
+        },
+        {
+            "id": "placeholder_instruction_no_ellipsis",
+            "patterns": [
+                r"placeholder.{0,240}(ellipsis|…|end(s)? with|instruction|not a label|an example|example pattern)",
+                r"enter a quantity greater than current.{0,240}(placeholder|instruction|example|hint|label|ellipsis|…)",
+                r"(placeholder|instruction|example|hint|ellipsis).{0,160}enter a quantity greater than current",
+            ],
+            "evidence": r"(fixedamountoneoffpage|enter a quantity greater than current|search \$\{level\}|airr code)",
+        },
+        {
+            "id": "disabled_create_no_reason",
+            "patterns": [
+                r"(create|submit|primary) (button|action).{0,200}disabled.{0,240}(reason|why|explain|what is missing|what's missing|hint|message|feedback|tell)",
+                r"disabled=\{!ready\}.{0,240}(reason|why|explain|missing|hint|message|feedback)",
+                r"(no|without|never|doesn't|does not|lacks?).{0,60}(explanation|reason|feedback|hint|message).{0,160}(disabled|create button|submit button)",
+                r"disabled.{0,120}(create|submit).{0,200}(no|without|never|doesn't|does not).{0,60}(explain|reason|say|tell|feedback|hint)",
+            ],
+            "evidence": r"(fixedamountcreatedialog|!ready)",
+        },
+        {
+            "id": "hardcoded_colspan",
+            "patterns": [
+                r"colspan.{0,240}(16|column count|columns\.length|mismatch|hard.?coded|magic number|does not match|doesn't match|out of sync)",
+                r"(16|hard.?coded|magic number).{0,120}colspan",
+            ],
+            "evidence": r"(virtual-buffer-stock|colspan=\{16\}|colspan)",
+        },
+        {
+            "id": "long_content_unbounded",
+            "patterns": [
+                r"(product.?name|listing name|listing title|long (product |listing )?names?|l3 (airr )?code|airr code|long codes?).{0,240}(line-clamp|truncat|clamp|wrap|overflow|break-words|min-w-0|whitespace-nowrap|widen)",
+                r"(line-clamp|truncat|clamp|whitespace-nowrap|overflow|widen).{0,240}(product.?name|listing name|long (product |listing )?names?|l3 (airr )?code|airr code)",
+            ],
+            "evidence": r"(virtual-buffer-stock|fixedamountoneoffpage|product_name|airr_code)",
+        },
+    ],
+    "H2": [
+        {
+            "id": "default_sort_not_announced",
+            "patterns": [
+                r"aria-sort.{0,240}(default|initial|undefined|not set|missing|no header|until the user|sortby)",
+                r"(default|initial) (sort|order).{0,240}(aria-sort|announc|screen reader|assistive)",
+            ],
+            "evidence": r"(inventoryledgertable|sortheader|sortby)",
+        },
+        {
+            "id": "retry_copy_without_retry",
+            "patterns": [
+                r"select retry.{0,260}(not (shown|offered|rendered|available|present)|no retry|without (a )?retry|even when|when .{0,60}(canretry|cannot|can't|400|403|404))",
+                r"(no|without|missing) retry (button|action).{0,200}(copy|message|text|says|tells|instructs)",
+                r"(copy|message|text).{0,120}(tells|asks|instructs|says).{0,80}retry.{0,160}(not (shown|offered|rendered|available)|no retry|without)",
+                r"canretry.{0,200}(copy|message|text|select retry)",
+            ],
+            "evidence": r"(inventoryledgererrorstate|select retry)",
+        },
+        {
+            "id": "missing_name_bare_dash",
+            "patterns": [
+                r"(—|em.?dash|dash).{0,240}(screen reader|accessible|sr-only|not available|announc|read (as|aloud)|assistive)",
+                r"(missing|empty|no|null) (warehouse )?name.{0,240}(—|em.?dash|dash)",
+            ],
+            "evidence": r"(inventoryledgertable|displayname|warehouse name)",
+        },
+        {
+            "id": "failed_table_no_scope_caption",
+            "patterns": [
+                r"(failed (l1 )?skus?|wms ?sync|jobbody|error table|failure table).{0,260}(scope|caption)",
+                r"(scope|caption).{0,260}(failed (l1 )?skus?|wms ?sync|jobbody)",
+            ],
+            "evidence": r"(wmssyncdialog|failed l1 sku)",
+        },
+        {
+            "id": "counts_not_formatted",
+            "patterns": [
+                r"(count|total|number|value|totalitems|stat|showing).{0,200}(thousands|separator|intl\.numberformat|tolocalestring|formatcount|unformatted|not formatted|raw number)",
+                r"(thousands|separator|intl\.numberformat|tolocalestring|formatcount|unformatted|raw number).{0,200}(count|total|pagination|stat|showing|results)",
+            ],
+            "evidence": r"(paginationcontrols|wmssyncdialog|totalitems)",
+        },
+    ],
 }
 
 findings = []
