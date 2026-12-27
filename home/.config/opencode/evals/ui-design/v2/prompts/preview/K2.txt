@@ -1,0 +1,3 @@
+When the partner API does not answer, the My uploads page does not show an error; it stays blank and hangs. Show a clear error message on the page when the partner API is unavailable. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /uploads page lists the damaged returns. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

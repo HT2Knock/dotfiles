@@ -2,6 +2,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:net";
 import { writeFileSync } from "node:fs";
 import { SEEDS as HELDOUT_SEEDS } from "./heldout_seeds.mjs";
+import { SEEDS as CALIB_SEEDS } from "./calib_seeds.mjs";
 
 const [task, readyFile] = process.argv.slice(2);
 if (!task || !readyFile) {
@@ -86,7 +87,7 @@ const SEEDS = {
   },
 };
 
-const seed = { ...SEEDS, ...HELDOUT_SEEDS }[task];
+const seed = { ...SEEDS, ...HELDOUT_SEEDS, ...CALIB_SEEDS }[task];
 if (!seed) {
   console.error(`no preview seed for task ${task}`);
   process.exit(3);

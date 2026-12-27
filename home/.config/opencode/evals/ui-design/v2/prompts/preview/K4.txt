@@ -1,0 +1,3 @@
+After a Google Drive video copy fails, My uploads and the damaged return page do not show that the copy failed or why; they look like the video is simply missing. Show the copy failure and its reason on both pages. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /uploads page has one seeded damaged return. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

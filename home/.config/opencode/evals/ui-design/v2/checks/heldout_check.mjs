@@ -442,7 +442,7 @@ try {
     await safe(() =>
       execFileSync("sh", [
         "-c",
-        `lsof -ti tcp:${servers.port} tcp:${servers.stubPort} | xargs kill 2>/dev/null || true`,
+        `lsof -t -i tcp:${servers.port} -i tcp:${servers.stubPort} | xargs kill 2>/dev/null || true`,
       ]),
     );
   }

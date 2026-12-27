@@ -1,0 +1,3 @@
+On a phone, when the on-screen keyboard opens on the Log damaged return form, the Submit button can sit behind the keyboard where I cannot see it. Keep the field I am typing in and the Submit button visible above the keyboard. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /damaged-returns/new page shows the Log damaged return form. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

@@ -1,0 +1,3 @@
+On the Log damaged return form, when one field has a problem and I press Submit, the page still says "Ready to submit" instead of telling me that fields need a fix. Show a clear error status and take me to the field that needs a fix. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.
