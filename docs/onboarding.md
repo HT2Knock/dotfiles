@@ -227,8 +227,10 @@ The AeroSpace config is at `macos/.config/aerospace/aerospace.toml` and uses
 - Shared skills: 26 declared, 27 linked with the `fnox` skill. Both machines
   use the same set.
 - OpenCode uses the `webfetch` plugin tool in place of built-in `webfetch`. It
-  runs `firecrawl-local` for clean markdown and local documents; the plugin
-  replaces the built-in tool definition in `home/.config/opencode/plugins`.
+  runs `firecrawl-local` for clean markdown and local documents, and is exposed
+  as `tools.webfetch` in Code Mode. The plugin replaces the built-in tool
+  definition in `home/.config/opencode/plugins`; `opencode.jsonc` denies the
+  built-in `webfetch` permission so Code Mode global `fetch()` cannot bypass it.
 - The Linux services `opencode.service`, `workout-coach.timer`, and
   `tet-100.timer` are covered by `mise run doctor`.
 - The remaining open items are in

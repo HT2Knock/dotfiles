@@ -103,10 +103,26 @@ def main():
                 elif name == "execute":
                     item["execute"] += 1
                     code = tool_input.get("code") or ""
-                    if "tools.webfetch" in code:
-                        item["tools_webfetch"] += 1
-                    if re.search(r"\bfetch\s*\(", code):
-                        item["execute_fetch"] += 1
+                    calls = (state.get("metadata") or {}).get("toolCalls") or []
+                    seen_fetch = False
+                    seen_webfetch = False
+                    for call in calls:
+                        tool_name = call.get("tool")
+                        if tool_name == "webfetch" and call.get("status") == "completed":
+                            item["tools_webfetch"] += 1
+                            seen_webfetch = True
+                        elif tool_name == "fetch":
+                            item["execute_fetch"] += 1
+                            seen_fetch = True
+                    if not calls:
+                        if "tools.webfetch" in code:
+                            item["tools_webfetch"] += 1
+                            seen_webfetch = True
+                        if re.search(r"\bfetch\s*\(", code):
+                            item["execute_fetch"] += 1
+                            seen_fetch = True
+                    if seen_webfetch:
+                        item["out_chars"] += len(tool_text(state))
                 elif name in ("shell", "bash"):
                     command = tool_input.get("command") or ""
                     if re.search(r"\b(firecrawl-local|curl|wget)\b", command):

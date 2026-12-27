@@ -146,7 +146,8 @@ source = "path:src/agent-skills/skills/handoff"
 - `browse` is global: it drives the browser and lives in `~/src/agent-skills`.
   The `webfetch` OpenCode plugin tool replaces the built-in `webfetch` on both
   machines and runs `firecrawl-local` for scrape, map, crawl, and local PDF or
-  Office files.
+  Office files. It is exposed as `tools.webfetch` in Code Mode; the built-in
+  `webfetch` permission is denied so global `fetch()` cannot bypass it.
 - `ui-design` is one merged global UI skill: it combines visual design
   principles, code-level interface guidelines, rendered-screen checklists, and
   modern web platform guides under `skills/ui-design/`.

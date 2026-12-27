@@ -20,6 +20,7 @@
     { "action": "external_directory", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "allow" },
     { "action": "read", "resource": "*.env.*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "deny" },
   ],
   "references": {
     "notes": {

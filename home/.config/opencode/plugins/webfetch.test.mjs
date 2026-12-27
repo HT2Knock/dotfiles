@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import plugin, {
@@ -13,6 +13,27 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 test("plugin exposes the expected id", () => {
   expect(plugin.id).toBe("personal.webfetch")
+})
+
+test("plugin registers one Code Mode tool with its own permission", async () => {
+  let registered
+  await plugin.setup({
+    location: { directory: root },
+    tool: {
+      transform: async (add) => {
+        add({
+          add: (definition) => {
+            registered = definition
+          },
+        })
+      },
+    },
+  })
+  expect(registered.name).toBe("webfetch")
+  expect(registered.options.codemode).toBe(true)
+  expect(registered.options.pinned).toBe(true)
+  expect(registered.options.permission).toBe("webfetch_plugin")
+  expect(registered.description).toContain("scrape (default)")
 })
 
 test("detects private hosts", () => {
@@ -106,4 +127,33 @@ test("scrapes an existing local HTML file through loopback", async () => {
   const output = await run_webfetch({ url: "fixture.html" }, root)
   expect(output).toContain("Local Eval Page")
   expect(output).toContain("EVAL-PDF-7419")
+})
+
+test("maps and crawls a local site with allow_private", async () => {
+  const pages = {
+    "/": '<html><body><main><h1>Eval Site</h1><a href="/page1.html">One</a><a href="/page2.html">Two</a></main></body></html>',
+    "/page1.html": "<html><body><main><h1>Page One</h1><p>Alpha 7419.</p></main></body></html>",
+    "/page2.html": "<html><body><main><h1>Page Two</h1><p>Beta 428.50.</p></main></body></html>",
+  }
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const pathname = new URL(request.url).pathname
+      const body = pages[pathname]
+      return body
+        ? new Response(body, { headers: { "content-type": "text/html" } })
+        : new Response("not found", { status: 404 })
+    },
+  })
+  try {
+    const base = `http://127.0.0.1:${server.port}/`
+    const mapped = await run_webfetch({ action: "map", url: base, allow_private: true, limit: 5 }, root)
+    expect(mapped).toContain("/page1.html")
+    const crawled = await run_webfetch({ action: "crawl", url: base, allow_private: true, limit: 2, out: "pages" }, root)
+    expect(crawled).toContain("page1.html.md")
+    expect(existsSync(path.join(root, "pages"))).toBe(true)
+  } finally {
+    server.stop(true)
+  }
 })

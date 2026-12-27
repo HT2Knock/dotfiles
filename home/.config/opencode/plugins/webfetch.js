@@ -241,7 +241,7 @@ export default {
     await ctx.tool.transform((tools) => {
       tools.add({
         name: "webfetch",
-        options: { codemode: false },
+        options: { codemode: true, pinned: true, permission: "webfetch_plugin" },
         description: DESCRIPTION,
         input: INPUT,
         execute: async (input) => {

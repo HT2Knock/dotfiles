@@ -41,11 +41,14 @@ per condition.
 ## What it measures
 
 - `pass`: all deterministic strings are in the final assistant text.
-- `webfetch`: direct `webfetch` tool calls (`out_chars` sums their output).
-- `tools_webfetch`: calls to `tools.webfetch` inside `execute`.
-- `execute_fetch`: `execute` calls whose code calls global `fetch()`.
+- `webfetch`: direct built-in `webfetch` tool calls.
+- `tools_webfetch`: completed `tools.webfetch` calls inside `execute`.
+- `execute_fetch`: `fetch()` calls inside `execute`, including permission
+  denials.
 - `shell_web`: shell calls with `curl`, `wget`, or `firecrawl-local`.
 - `read_pdf`: `read` calls for `fixture.pdf`.
+- `out_chars`: direct `webfetch` output or the `execute` result that contains
+  `tools.webfetch` output.
 - `first`: first-request input plus cache-read token count.
 - `secs`, `rc`, and the condition probe description.
 
@@ -56,26 +59,32 @@ average over all tasks.
 
 Model: `opencode-go/deepseek-v4.1-flash`. OpenCode 2.5.1. Three trials per task
 per condition. The `builtin` condition ran before the plugin was linked; the
-`tool` condition ran after the plugin replaced the built-in `webfetch`
-definition. Every row passed the condition probe.
+`tool` condition ran after the plugin replaced the built-in tool and was pinned
+in Code Mode. Every row passed the condition probe.
 
 | Task | Condition | pass | webfetch | tools.webfetch | execute fetch | out chars | secs |
-| --- | --- | ---: | --- | ---: | --- | --- | --- |
+| --- | --- | ---: | --- | --- | --- | --- | --- |
 | `docs-page` | `builtin` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 11872, 11872, 11872 | 7, 7, 6 |
-| `docs-page` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 2728, 2728, 2728 | 7, 6, 7 |
+| `docs-page` | `tool` | 3/3 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 2728, 2728, 2728 | 6, 8, 7 |
 | `json-api` | `builtin` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 5063, 5063, 5063 | 6, 7, 5 |
-| `json-api` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 6266, 5521, 5521 | 7, 7, 6 |
+| `json-api` | `tool` | 3/3 | 0, 0, 0 | 1, 2, 1 | 0, 1, 0 | 6266, 3132, 6266 | 9, 11, 7 |
 | `local-pdf` | `builtin` | 3/3 | 3, 3, 3 | 0, 0, 0 | 0, 0, 0 | 662, 662, 662 | 29, 30, 28 |
-| `local-pdf` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 61, 61, 61 | 9, 9, 9 |
-| `multi-url` | `builtin` | 3/3 | 0, 0, 0 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 9, 6, 8 |
-| `multi-url` | `tool` | 3/3 | 0, 0, 0 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 7, 8, 7 |
+| `local-pdf` | `tool` | 3/3 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 61, 61, 61 | 9, 10, 9 |
+| `multi-url` | `builtin` | 3/3 | 0, 0, 0 | 0, 0, 0 | 2, 2, 2 | 0, 0, 0 | 9, 6, 8 |
+| `multi-url` | `tool` | 3/3 | 0, 0, 0 | 2, 2, 2 | 0, 0, 0 | 247, 58, 64 | 10, 8, 6 |
 
 Decision: keep the `webfetch` plugin tool. `docs-page` output dropped from
-11,872 to 2,728 characters. `local-pdf` dropped from three `webfetch` attempts
-and 29 s to one `webfetch` call and 9 s. `json-api` stayed correct with one
-call and about 5.5 KB. All deterministic checks passed.
+11,872 to 2,728 characters with the same median time. `local-pdf` dropped from
+three `webfetch` attempts and 29 s to one `tools.webfetch` call and 9 s.
+`json-api` stayed correct with about 5-6 KB; one trial tried global `fetch()`
+once, got permission denied, then used `tools.webfetch`. `multi-url` called
+`tools.webfetch` twice in every trial and global `fetch()` zero times in the
+final response path. All deterministic checks passed.
 
-Open gap: `multi-url` uses Code Mode global `fetch()` in a loop in all three
-runs, not `tools.webfetch`. Global `fetch()` bypasses the local cleaner. The
-rule before this eval was to measure bypass first; this result is the measure.
+The plugin tool is exposed only as `tools.webfetch` in Code Mode with
+`pinned: true`; the permission name is `webfetch_plugin`, and
+`opencode.jsonc` denies the built-in `webfetch` action so Code Mode global
+`fetch()` cannot bypass it. First-request tokens stayed near baseline
+(about 8.8k versus 8.9k).
+
 Raw rows: `~/.cache/opencode-webfetch-eval/results.jsonl`.
