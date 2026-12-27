@@ -200,7 +200,6 @@ function ock() {
                     shift
                 fi
                 local session_id=""
-                local wants_continue=false
                 local -a forwarded=()
                 local -a remaining=("$@")
                 local arg next i=1
@@ -224,7 +223,6 @@ function ock() {
                             (( i += 1 ))
                             ;;
                         -c|--continue)
-                            wants_continue=true
                             (( i += 1 ))
                             ;;
                         *)
@@ -234,9 +232,7 @@ function ock() {
                     esac
                 done
                 if [[ -z "$session_id" ]]; then
-                    if [[ "$wants_continue" == true ]]; then
-                        session_id="$(ock_latest_session "$target_dir" "$host_url" "$password" 2>/dev/null)" || session_id=""
-                    fi
+                    session_id="$(ock_latest_session "$target_dir" "$host_url" "$password" 2>/dev/null)" || session_id=""
                     if [[ -z "$session_id" ]]; then
                         if ! session_id="$(ock_create_session "$target_dir" "$host_url" "$password")"; then
                             print -u2 "failed to create OpenCode session in $target_dir"
