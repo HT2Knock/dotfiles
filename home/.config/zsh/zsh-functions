@@ -153,7 +153,7 @@ function ock_latest_session() {
     local query response
 
     query="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$directory")"
-    if ! response="$(printf 'user = "opencode:%s"\n' "$password" | curl -fsS -K - "$host_url/api/session?directory=$query&limit=1" 2>/dev/null)"; then
+    if ! response="$(printf 'user = "opencode:%s"\n' "$password" | curl -fsS -K - "$host_url/api/session?directory=$query&parentID=null&limit=1" 2>/dev/null)"; then
         return 1
     fi
     python3 -c 'import json,sys; items=json.load(sys.stdin).get("data") or []; print(items[0]["id"] if items else "")' <<< "$response" 2>/dev/null
