@@ -1,0 +1,47 @@
+{
+  "H6": {
+    "repo": "partner-portal",
+    "before": "e3be9792e0bf4c7372abdc8bbc80979d5557ef29",
+    "fix": "9a71d2a8c8c487550a85bdf33c6dd03e975769d5",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H6",
+    "held_out": true
+  },
+  "H7": {
+    "repo": "pim-ui",
+    "before": "6c89f2307ff4df55d452c6bb269aeaa0f98b217a",
+    "fix": "24a1fa57a20e4e7536e646426f98f7cd94272303",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H7",
+    "held_out": true
+  },
+  "H8": {
+    "repo": "pim-ui",
+    "before": "39066bffaccc217ab1a1dc1838c5549b95e0e11d",
+    "fix": "73f103b3daef31da45f1cf02e652618eb295aeb6",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H8",
+    "held_out": true
+  },
+  "H9": {
+    "repo": "pim-ui",
+    "before": "c29e36d1ccaf4b8bd1e444ae64d010729094e93e",
+    "fix": "487958568bb14834651e8d9476015b8f3f04c2f3",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H9",
+    "held_out": true
+  },
+  "H10": {
+    "repo": "pim-ui",
+    "before": "bddce69b52c36472a3d4bbd9bc48e6be25c980b2",
+    "fix": "68357cdc7bad95da6a9c2a12f6bbfd5506a94dd3",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H10",
+    "held_out": true
+  }
+}

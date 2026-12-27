@@ -1,0 +1,5 @@
+1. Medium, SkuTable.tsx:249,520: the product name column is fixed at w-[160px] min-w-[160px] max-w-[160px], so long product names squeeze the row and wrap in a narrow column. Fix: widen the name column to 280px.
+2. Medium, SkuTable.tsx:548: the product name uses break-words with no line-clamp or title, so long names wrap without limit and the full value is not available. Fix: add line-clamp-3 and title={sku.skuName}.
+3. Medium, SkuTable.tsx:302-327: the Available Inventory and Unverified Changes headers use max-w-[110px], so their labels wrap or squeeze on laptop widths. Fix: use min-w-[130px] for these headers and min-w-280 for the table.
+4. Medium, WarehouseBreakdown.tsx:27-33,69,84: BufferNote returns a bare dd with no matching dt, so screen readers hear a quantity without the Virtual Buffer label. Fix: add a sr-only Virtual Buffer dt with each dd.
+5. Low, WarehouseBreakdown.tsx:46,88: when breakdownAvailable is false, the total renders with no explanation that the split is unavailable. Fix: show the note "Warehouse split not available".

@@ -41,6 +41,8 @@ def main():
     out_rows = []
     for row in rows:
         tasks = json.loads((HERE / "tasks.json").read_text())
+        for extra in ("heldout-tasks.json", "calib-tasks.json", "pim-tasks.json", "review-tasks.json"):
+            tasks.update(json.loads((HERE / extra).read_text()))
         if tasks[row["task"]]["checker"] != "review":
             out_rows.append(row)
             continue

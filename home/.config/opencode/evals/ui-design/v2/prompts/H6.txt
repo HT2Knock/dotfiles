@@ -1,0 +1,3 @@
+Do a design review of the portal shell and sign-in flow (src/app/(portal)/layout.tsx, src/app/globals.css, src/components/portal/PortalHeader.tsx, PortalNav.tsx, LoginForm.tsx, and src/components/ui/button.tsx, input.tsx, textarea.tsx). Do not edit any file. Report each UI and accessibility problem with severity, file and line, and a concrete fix.
+
+Do not start a dev server.

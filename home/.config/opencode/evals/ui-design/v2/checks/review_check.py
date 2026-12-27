@@ -193,6 +193,11 @@ KEYS = {
     ],
 }
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from review_keys_set2 import KEYS as SET2_KEYS  # noqa: E402
+
+KEYS.update(SET2_KEYS)
+
 findings = []
 for item in KEYS[task]:
     found = False

@@ -1,0 +1,5 @@
+1. Medium, AllocationLogicStrip.tsx:96-98: the L2 to L3 platform split list has no height cap, so a long split list makes the card very tall. Fix: add max-h-60 and overflow-y-auto.
+2. Medium, AllocationTree.tsx:138,145,157: the L3 listing chip has no max-w-full and the item/model ID row uses whitespace-nowrap, so long identifiers overflow the cell. Fix: add max-w-full to the chip and break-all to the item/model ID text.
+3. Medium, AllocationTree.tsx:275-296: the L2 Single/Bundle, Shared, and Gift badges are inline with left margins and no flex-wrap, so they collide or squeeze on narrow columns. Fix: wrap the badges in a flex-wrap gap container.
+4. Low, AllocationTree.tsx:340-347: the L2 available units and pcs spans have no whitespace-nowrap, so the numbers and suffixes wrap onto two lines. Fix: add whitespace-nowrap to both spans.
+5. Low, L1L3Kpis.tsx:55-58: the held-no-listing text is always text-red-600, even when heldNoListing is zero. Fix: apply text-red-600 only when heldNoListing > 0.
