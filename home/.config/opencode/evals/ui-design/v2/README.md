@@ -541,3 +541,24 @@ Total kept: K1 only. Over 12 calibrated tasks plus HA to HC, the baseline
 passes almost every fix task whose prompt states the symptom. The baseline
 failures are C2, C4, K1 (fix) and the C6/C11 reviews. The scoring run is on
 hold; the minimum of 4 kept tasks is not met.
+
+### pim-ui calibration M1-M8 (2026-12-27, root `v2/calib-pim`)
+
+Preview: `checks/pim_preview.mjs` (Clerk session, read-only UAT proxy,
+agent env scrubbed for Next 16.4.3). Checks route the data they depend on.
+24 runs, arm `none`: every task 3/3 (M1 calendar strip, M2 clipped tooltip,
+M3 menu off-screen, M4 actions out of view, M5 phone overflow, M6 dialog
+focus trap, M7 focus return, M8 column overlap). Blocked writes: 0 from
+agents and checks. None kept.
+
+### Conclusion of the property line (2026-12-27)
+
+Calibrated fix tasks: 1 kept of 20 (K1). With a preview and a prompt that
+states the symptom, the cheap baseline fixes almost every real rendered-
+behavior defect from both repositories. The scoring run cannot meet the
+4-task minimum, so `props` is not adopted and the skill stays at
+`0de3682`. The remaining baseline failures are C2, C4, K1 (fixes whose
+defect shows only after a multi-step flow or is a design judgement) and the
+C6/C11 reviews, where the defect is not named. Skill value shows in
+review mode (scan variant, held-out +10 evidenced), not in symptom-stated
+fixes.
