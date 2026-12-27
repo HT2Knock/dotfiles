@@ -576,3 +576,19 @@ costs: TypeScript 5.x beside Tear (Tear fails on TS 7), a scratch Vite config,
 and the Playwright headless shell. Estimated 2-4 hours to package as an
 async-order reference. Not added to the skill: async-order defects are rare in
 these repositories (C2 only), and any addition needs its own calibrated test.
+
+## Held-out review set 2 (rule fixed 2026-12-27, before any run)
+
+Question: does the adopted scan-and-walk review procedure keep its gain on
+new review tasks? Tasks: H6 (partner-portal) plus pim-ui UI-class tasks built
+after H3 to H5 were excluded as business-logic defects (keys kept, marked
+excluded). Class rule: at least 4 of 5 defects per task are interface defects.
+
+- Arms `none` and `ui-design` (agent-skills HEAD with scan, guides
+  `f86bda7`), `EVAL_FORCE=1`, no preview (review from source), 3 trials,
+  answer-only grades (`regrade_review.py`).
+- Primary metric: evidenced findings, summed over all tasks and trials.
+- Confirm the procedure if `ui-design` is at least 2 evidenced findings per
+  task above `none` (for example +8 with 4 tasks) and no task is 3 or more
+  below `none`. If not met, the H1/H2 gain is not confirmed and the review
+  procedure is revisited before other skill work.
