@@ -85,3 +85,35 @@ preexec() {
 precmd() {
     set_title "zsh"
 }
+
+function ock() {
+    local host_url="https://knockon.turkey-alhena.ts.net:8443"
+    local remote_home="/home/t2knock"
+    local home_prefix="$HOME/"
+    local -a args=()
+    local arg
+    local password
+
+    if ! password="$(fnox get KNOCKON_OPENCODE_PASSWORD 2>/dev/null)" || [[ -z "$password" ]]; then
+        print -u2 "failed to read KNOCKON_OPENCODE_PASSWORD from fnox"
+        return 1
+    fi
+
+    for arg in "$@"; do
+        if [[ "$arg" == "$HOME" ]]; then
+            args+=("$remote_home")
+        elif [[ "$arg" == "$HOME"/* ]]; then
+            args+=("$remote_home/${arg#"$home_prefix"}")
+        else
+            args+=("$arg")
+        fi
+    done
+
+    if (( ${#args[@]} == 0 )); then
+        args=("$remote_home")
+    fi
+
+    env OPENCODE_PASSWORD="$password" OPENCODE_ENABLE_EXA=1 \
+        opencode --server "$host_url" "${args[@]}"
+}
+
