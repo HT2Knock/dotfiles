@@ -553,7 +553,7 @@ agents and checks. None kept.
 
 ### Conclusion of the property line (2026-12-27)
 
-Calibrated fix tasks: 1 kept of 20 (K1). With a preview and a prompt that
+Calibrated fix tasks: 1 kept of 17 (K1); 20 were built and 3 were excluded before calibration. With a preview and a prompt that
 states the symptom, the cheap baseline fixes almost every real rendered-
 behavior defect from both repositories. The scoring run cannot meet the
 4-task minimum, so `props` is not adopted and the skill stays at
