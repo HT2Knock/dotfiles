@@ -1,0 +1,5 @@
+1. Medium, SingleSelectCombobox.tsx:82-99 and MultiSelectCombobox.tsx:143-158: the combobox triggers have no onKeyDown handler, so ArrowDown/ArrowUp do not open the menu. Fix: open the popover on ArrowDown/ArrowUp in both triggers.
+2. Medium, SingleSelectCombobox.tsx:101-120: the popover width is fixed to the trigger width and CommandList has no max-height, so long option labels truncate and long lists grow without a cap. Fix: use a wider max-width-based popover and max-h on CommandList.
+3. Low, SingleSelectCombobox.tsx:95-97: the selected trigger label uses truncate with no title, so a long selected name cannot be read in full. Fix: add title={selectedLabel}.
+4. Medium, FixedAmountOneOffPage.tsx:473-485: the L3 Store filter is a free-text Store ID input, so users must type an internal ID instead of choosing a named store. Fix: replace it with a SingleSelectCombobox store picker.
+5. Medium, TrademarkStorePlatformFilters.tsx:55-81: when a brand or platform change removes the current store from the options, the filter keeps the stale shopId instead of clearing it. Fix: clear shopId when the loaded storeOptions no longer include it.

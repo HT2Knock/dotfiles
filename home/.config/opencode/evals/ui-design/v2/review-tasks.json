@@ -43,5 +43,50 @@
     "checker": "review",
     "check_arg": "H10",
     "held_out": true
+  },
+  "H11": {
+    "repo": "pim-ui",
+    "before": "2e9ef8f6ffcb97c40be3a3575f08854fe52f0a47",
+    "fix": "67de8091220496e1d9cebb52e7bf8e39fa923e98",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H11",
+    "held_out": true
+  },
+  "H12": {
+    "repo": "pim-ui",
+    "before": "48eeb85cc76a70d184386e4d0d9ec7d146249124",
+    "fix": "51dd93c09a88bfa48b8c69419d16936af2f267f8",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H12",
+    "held_out": true
+  },
+  "H13": {
+    "repo": "pim-ui",
+    "before": "717cad9288426901b72d0faaef86133a248c41b8",
+    "fix": "25c577216c2a5ac2545c40d946c7ef7114a5da11",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H13",
+    "held_out": true
+  },
+  "H14": {
+    "repo": "pim-ui",
+    "before": "84d0f5fa2a72ca594dcde6e1f39969405fb68f24",
+    "fix": "79125980207ae51a1efec3b802e416173ecc533f",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H14",
+    "held_out": true
+  },
+  "H15": {
+    "repo": "pim-ui",
+    "before": "6629df3407b71cecd1ac81922d37a8a5e4318016",
+    "fix": "b9f99d82f5edd04ef2bf676e3bc10c4bf2fba275",
+    "mode": "review",
+    "checker": "review",
+    "check_arg": "H15",
+    "held_out": true
   }
 }

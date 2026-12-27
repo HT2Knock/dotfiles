@@ -195,8 +195,24 @@ KEYS = {
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from review_keys_set2 import KEYS as SET2_KEYS  # noqa: E402
+from review_keys_set3 import KEYS as SET3_KEYS  # noqa: E402
 
 KEYS.update(SET2_KEYS)
+KEYS.update(SET3_KEYS)
+
+LINE_SLACK = 3
+
+
+def cites_near(window, spans):
+    """True when the window cites file:line within LINE_SLACK of a key span."""
+    for file_rx, low, high in spans:
+        for cite in re.finditer(file_rx + r":(\d+)(?:\s*[-–]\s*(\d+))?", window):
+            first = int(cite.group(1))
+            last = int(cite.group(2) or first)
+            if first <= high + LINE_SLACK and last >= low - LINE_SLACK:
+                return True
+    return False
+
 
 findings = []
 for item in KEYS[task]:
@@ -206,7 +222,7 @@ for item in KEYS[task]:
         for match in re.finditer(pattern, lower, re.S):
             found = True
             window = lower[max(0, match.start() - 320) : match.end() + 320]
-            if re.search(item["evidence"], window):
+            if re.search(item["evidence"], window) or cites_near(window, item.get("evidence_lines", [])):
                 evidenced = True
                 break
         if evidenced:

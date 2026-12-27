@@ -618,3 +618,42 @@ rules that the walk and scan name (decorative icons, placeholders, colSpan,
 table scope). H8 to H10 are mostly layout judgements read from source
 (column widths, clamping, wrapping), which neither the rules nor the scan
 target. The review procedure helps on rule-shaped defects only.
+
+## Revised skill and held-out review set 3 (rule fixed 2026-12-27, before tasks are chosen)
+
+Change under test (agent-skills, after `d984ace`): a "Content & Layout from
+Source" section in `interface-guidelines.md` (bounded column widths,
+`table-fixed`, clamp/truncate with `title`, `whitespace-nowrap` for numbers
+and actions, wrapping badge rows, height caps on growing lists, scroll-edge
+cues, status color at zero, unavailable-data copy), three scan detectors
+(`header-max-width`, `unbounded-wrap`, `inventory-tables-no-fixed-layout`),
+the X tips that pass the "a review or build can check it" test, and a trim:
+SKILL.md routes each mode to only its references, and the source review no
+longer reads `design-review.md`, `design-principles.md`, or the checklist
+index.
+
+Arms: `none`, `prev` (skill at `d984ace`, copy under
+`variants/prev/ui-design`), `ui-design` (revised, agent-skills HEAD).
+`EVAL_FORCE=1`, no preview, 3 trials, answer-only grades.
+
+Held-out set 3: 4 or 5 review tasks chosen after the change is committed,
+from fix commits that the change was not written against. Class rule: at
+least 4 of 5 defects per task are interface defects. Key checks before any
+run: strong answer 5/5 evidenced, weak answer 0/5, all saved H6-H10 answers
+give 0 evidenced findings (false-positive probe). New keys may use
+`evidence_lines` (file regex, first line, last line); `review_check.py`
+accepts a cited line within ±3 of the span. The tolerance applies to every arm
+equally. Regression set: H6-H10 with their existing keys.
+
+Adoption rule (evidenced findings, summed over tasks and trials):
+
+- Revised replaces `prev` if, on set 3, revised is at least 1 per task above
+  `prev` (for example +5 with 5 tasks), no set-3 task is 3 or more below
+  `prev`, and on H6-H10 revised is not more than 2 below `prev`.
+- If revised is within ±(1 per task) of `prev` on set 3 and not worse on
+  H6-H10, keep revised only if its median total tokens are lower than
+  `prev` on at least half of the tasks (trim value without outcome loss).
+- Otherwise revert to `d984ace`.
+- Separately: if neither skill arm is at least 1 per task above `none` on
+  set 3, record that the skill gives no review gain on new tasks and ask the
+  user whether to keep it.

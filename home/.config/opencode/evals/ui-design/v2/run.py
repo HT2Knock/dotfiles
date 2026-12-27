@@ -41,10 +41,11 @@ ARM_SKILLS = {
     "walk": ["ui-design"],
     "scan": ["ui-design"],
     "props": ["ui-design"],
+    "prev": ["ui-design"],
 }
 EXPECTED_SKILLS = ARM_SKILLS
 VARIANTS = BASE_ROOT / "variants"
-VARIANT_ARMS = {"walk", "scan", "props"}
+VARIANT_ARMS = {"walk", "scan", "props", "prev"}
 PREVIEW = os.environ.get("EVAL_PREVIEW") == "1"
 PREVIEW_TIMEOUT = 300
 PREVIEW_SCRIPTS = {"partner-portal": "preview.mjs", "pim-ui": "pim_preview.mjs"}
