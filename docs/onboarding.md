@@ -37,6 +37,7 @@ design and `docs/migration/inventory.md` for the current state of each machine.
 | System files and services | `[bootstrap.*]` in the OS config | `mise bootstrap status`, `mise bootstrap` |
 | Shared skills | `~/src/agent-skills`, entries in `config.toml` | `mise skills ls`, `mise skills sync --global` |
 | Workspace skills | workspace `.agents/skills`, for example `~/work/airrlabs/adam/.agents/skills` | `ls`, discovered per project |
+| OpenCode plugin tools | `home/.config/opencode/plugins`, config in `opencode.jsonc` | plugin `bun test`, `mise dot diff` |
 | Secrets | `fnox` | `fnox check`, `fnox get <KEY>` |
 | Host-only values | `~/.config/mise/config.local.toml` (never committed) | `mise` reads it automatically |
 | Utility scripts | `scripts/` | run from `~/dotfiles/scripts` or a service |
@@ -185,6 +186,8 @@ Use the narrowest check that covers the change, before you commit.
 | TOML | `cd ~ && mise fmt --check` |
 | mise config, packages, or skills | `mise bootstrap packages status`, then `mise dot diff` |
 | A new dotfile | `git add <file>`, then `mise dot diff` and `mise dot apply` |
+| OpenCode plugin (`home/.config/opencode/plugins/*.js`) | `cd home/.config/opencode/plugins && bun test` |
+| `webfetch` tool or eval | `cd home/.config/opencode/evals/webfetch && ./run.sh` |
 | Hyprland, Waybar, swaync, Ghostty, themes | Reload the app and check it visually. No headless check exists. |
 
 ## Rules that prevent drift
@@ -221,8 +224,11 @@ The AeroSpace config is at `macos/.config/aerospace/aerospace.toml` and uses
 - Both machines track `main` in `~/dotfiles`.
 - Shared group: 87 files. Linux group: 78 files. macOS group: 7 links and 1
   copy (the Vicinae settings copy).
-- Shared skills: 28 declared, 29 linked with the `fnox` skill. Both machines
+- Shared skills: 26 declared, 27 linked with the `fnox` skill. Both machines
   use the same set.
+- OpenCode uses the `webfetch` plugin tool in place of built-in `webfetch`. It
+  runs `firecrawl-local` for clean markdown and local documents; the plugin
+  replaces the built-in tool definition in `home/.config/opencode/plugins`.
 - The Linux services `opencode.service`, `workout-coach.timer`, and
   `tet-100.timer` are covered by `mise run doctor`.
 - The remaining open items are in

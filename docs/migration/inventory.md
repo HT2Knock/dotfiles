@@ -37,10 +37,12 @@ lives. Both machines run `main`. The design and the phase list are in
 - Packages: 292 entries in `[bootstrap.packages]`, all installed. The tools that
   `[tools]` owns (`neovim`, `lazygit`, `go`, the LSP servers, the formatters,
   `atlassian-cli`, `gcx`) are not declared there.
-- Skills: 28 declared in `[skills]` and linked into `~/.agents/skills` and
+- Skills: 26 declared in `[skills]` and linked into `~/.agents/skills` and
   `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
   (`atlassian-cli`, `gcx`) and `vercel-react-best-practices` live in the work
-  workspace. 29 skills link with the `fnox` skill.
+  workspace. 27 skills link with the `fnox` skill. `security-audit` and
+  `firecrawl-local` were removed in the December 2026 cleanup. The `webfetch`
+  OpenCode plugin tool replaces built-in `webfetch` and runs `firecrawl-local`.
 - Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
   `home/.config/fnox/config.toml`, encrypted to an age identity at
   `~/.config/age/keys.txt` with mode `0600`. `opencode.service` starts through
@@ -81,9 +83,9 @@ lives. Both machines run `main`. The design and the phase list are in
   (7 links and 1 copy).
 - Neovim 0.13.0 from mise with all 29 locked plugins.
 - `~/.agents` moved to `~/src/agent-skills`, so both machines share one skills
-  source. 29 shared skills link into `~/.agents/skills` and
-  `~/.config/opencode/skills`. The 29 include the `fnox` skill that the fnox
-  tool ships; the config declares 28.
+  source. 27 shared skills link into `~/.agents/skills` and
+  `~/.config/opencode/skills`. The 27 include the `fnox` skill that the fnox
+  tool ships; the config declares 26.
 - opencode 2.5.1 from the official installer at `~/.opencode/bin`: 5 MCP servers
   and 7 plugins load. The macOS-only entries live in
   `macos/.config/opencode/opencode.json`.
@@ -102,12 +104,13 @@ lives. Both machines run `main`. The design and the phase list are in
   `rtk-ai/tap`, `y3owk1n/tap`), because no declared package needs them and mise
   taps a default GitHub tap on demand. `omar16100/atlassian-cli` serves a tool
   that `[tools]` owns.
-- Phase 2: `browse` and `firecrawl-local` live in `~/src/agent-skills`; workspace
-  skills live in `~/work/airrlabs/adam/.agents/skills/`, including
+- Phase 2: `browse` lives in `~/src/agent-skills`; workspace skills live in
+  `~/work/airrlabs/adam/.agents/skills/`, including
   `vercel-react-best-practices` and `to-tickets`. `m365-connector` and
   `teams-browser` were removed in the December 2026 skill audit. The host work
   config and environment selector are removed. The old `browser` skill is
-  deleted from the repository.
+  deleted from the repository. The `firecrawl-local` skill was also removed
+  and replaced by the `webfetch` OpenCode plugin tool.
 - Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
   identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
   returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`

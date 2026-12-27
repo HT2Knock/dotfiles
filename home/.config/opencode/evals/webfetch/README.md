@@ -51,3 +51,31 @@ per condition.
 
 The eval is a pilot for four tasks. Report the raw counts per task, not an
 average over all tasks.
+
+## Result: 2026-12-27
+
+Model: `opencode-go/deepseek-v4.1-flash`. OpenCode 2.5.1. Three trials per task
+per condition. The `builtin` condition ran before the plugin was linked; the
+`tool` condition ran after the plugin replaced the built-in `webfetch`
+definition. Every row passed the condition probe.
+
+| Task | Condition | pass | webfetch | tools.webfetch | execute fetch | out chars | secs |
+| --- | --- | ---: | --- | ---: | --- | --- | --- |
+| `docs-page` | `builtin` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 11872, 11872, 11872 | 7, 7, 6 |
+| `docs-page` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 2728, 2728, 2728 | 7, 6, 7 |
+| `json-api` | `builtin` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 5063, 5063, 5063 | 6, 7, 5 |
+| `json-api` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 6266, 5521, 5521 | 7, 7, 6 |
+| `local-pdf` | `builtin` | 3/3 | 3, 3, 3 | 0, 0, 0 | 0, 0, 0 | 662, 662, 662 | 29, 30, 28 |
+| `local-pdf` | `tool` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 61, 61, 61 | 9, 9, 9 |
+| `multi-url` | `builtin` | 3/3 | 0, 0, 0 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 9, 6, 8 |
+| `multi-url` | `tool` | 3/3 | 0, 0, 0 | 0, 0, 0 | 1, 1, 1 | 0, 0, 0 | 7, 8, 7 |
+
+Decision: keep the `webfetch` plugin tool. `docs-page` output dropped from
+11,872 to 2,728 characters. `local-pdf` dropped from three `webfetch` attempts
+and 29 s to one `webfetch` call and 9 s. `json-api` stayed correct with one
+call and about 5.5 KB. All deterministic checks passed.
+
+Open gap: `multi-url` uses Code Mode global `fetch()` in a loop in all three
+runs, not `tools.webfetch`. Global `fetch()` bypasses the local cleaner. The
+rule before this eval was to measure bypass first; this result is the measure.
+Raw rows: `~/.cache/opencode-webfetch-eval/results.jsonl`.
