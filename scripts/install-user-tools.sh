@@ -33,6 +33,10 @@ install_official() {
             log info "official: browse"
             curl -fsSL https://opencode.ai/browse/install | bash -s -- --no-setup
             ;;
+        laravel-cli)
+            log info "official: laravel-cli"
+            curl -fsSL https://laravel.com/install.sh | LARAVEL_CLI_NO_MODIFY_PATH=1 sh
+            ;;
         *)
             log error "no official installer for $name"
             return 1

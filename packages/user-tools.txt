@@ -9,3 +9,6 @@ official:opencode
 # The browse installer adds the binary only. Run `browse pair` once to connect
 # the extension.
 official:browse
+# Laravel CLI is a single binary. The installer skips shell profile edits because
+# dotfiles owns the PATH setup.
+official:laravel-cli
