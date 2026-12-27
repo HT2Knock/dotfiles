@@ -486,3 +486,25 @@ gain is real on C2 (props 2/3, every other C2 run 0/15 across all runs) and
 is the only task where a property reproduces the defect. The next valid test
 is a calibrated held-out set: symptom-only prompts, run `none` first, keep
 only tasks where `none` passes at most 1/3.
+
+## Calibrated behavior set K (plan fixed 2026-12-27, before any task is chosen)
+
+Goal: test whether the C2 gain of `props` holds on tasks that the baseline
+does not already pass.
+
+- Source: partner-portal fix commits not used before (C2 to C6, HA, HB, HC
+  excluded). Rendered-behavior defects only: layout at phone widths, overlap
+  and layers, focus, errors and status after an action, dialogs.
+- Prompts state only the user-visible symptom. They do not name the fix, a
+  component, a CSS property, or a file. Each prompt ends "Follow modern UI and
+  UX practice." Preview prompts add only the URL, sign-in, and seeded data.
+- Each check must fail on the before tree and pass on the fix tree 3 times in
+  a row before calibration. Checks accept any fix that removes the symptom.
+- Calibration: arm `none`, preview, 3 trials. Keep a task when `none` passes
+  at most 1/3. At least 4 tasks must be kept; else mine more before scoring.
+- Scoring run: arms `none`, `ui-design`, `props` with `EVAL_FORCE=1` and
+  `EVAL_PREVIEW=1`, 3 fresh trials on the kept tasks. Calibration rows are not
+  scored, because tasks were picked by them.
+- Adoption rule: `props` goes into the real skill only if its passes on the
+  kept tasks are at least 3 above both `none` and `ui-design`, and no task
+  drops by 2 or more against `none`.
