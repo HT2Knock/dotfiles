@@ -86,34 +86,98 @@ precmd() {
     set_title "zsh"
 }
 
+function ock_pick_directory() {
+    local query="${1:-}"
+    local candidates selected
+    local -a fzf_args=()
+
+    if ! candidates="$(ssh knockon bash -s 2>/dev/null <<'REMOTE'
+{
+    zoxide query -l | while IFS= read -r dir; do
+        case "$dir" in
+            "$HOME"/.*|"$HOME"/Pictures/*|"$HOME"/Downloads/*) continue ;;
+        esac
+        [ -e "$dir/.git" ] && printf '%s\n' "$dir"
+    done
+    find "$HOME/workspace" -maxdepth 6 -type d -name .git -printf '%h\n' 2>/dev/null
+    printf '%s\n' "$HOME/JT-notes" "$HOME/dotfiles"
+} | awk '!seen[$0]++' | while IFS= read -r dir; do
+    [ -d "$dir" ] && printf '%s\n' "$dir"
+done
+REMOTE
+    )"; then
+        print -u2 "failed to list directories on knockon"
+        return 1
+    fi
+
+    if [[ -z "$candidates" ]]; then
+        print -u2 "no projects found on knockon"
+        return 1
+    fi
+
+    fzf_args=(
+        --prompt="knockon> "
+        --preview-window="right:50%:wrap"
+        --preview='ssh -n knockon "ls -la --color=always --group-directories-first {} 2>/dev/null | head -30; echo; git -C {} status --short --branch 2>/dev/null | head -20"'
+    )
+
+    if [[ -n "$query" ]]; then
+        fzf_args+=(--query="$query" --select-1 --exit-0)
+    fi
+
+    if ! selected="$(printf '%s\n' "$candidates" | fzf "${fzf_args[@]}")" || [[ -z "$selected" ]]; then
+        return 1
+    fi
+
+    printf '%s\n' "$selected"
+}
+
 function ock() {
     local host_url="https://knockon.turkey-alhena.ts.net:8443"
     local remote_home="/home/t2knock"
     local home_prefix="$HOME/"
-    local -a args=()
-    local arg
+    local first_arg="${1:-}"
+    local target_dir=""
     local password
+    local -a opencode_args=()
 
     if ! password="$(fnox get KNOCKON_OPENCODE_PASSWORD 2>/dev/null)" || [[ -z "$password" ]]; then
         print -u2 "failed to read KNOCKON_OPENCODE_PASSWORD from fnox"
         return 1
     fi
 
-    for arg in "$@"; do
-        if [[ "$arg" == "$HOME" ]]; then
-            args+=("$remote_home")
-        elif [[ "$arg" == "$HOME"/* ]]; then
-            args+=("$remote_home/${arg#"$home_prefix"}")
-        else
-            args+=("$arg")
-        fi
-    done
-
-    if (( ${#args[@]} == 0 )); then
-        args=("$remote_home")
+    if [[ "$first_arg" == -* ]]; then
+        opencode_args=("$@")
+    else
+        case "$first_arg" in
+            acp|api|auth|debug|machine|mcp|mini|models|pair|plugin|reload|run|serve|service|session|stats|uninstall|update|upgrade)
+                opencode_args=("$@")
+                ;;
+            *)
+                if [[ -z "$first_arg" ]]; then
+                    target_dir="$(ock_pick_directory)" || return 1
+                elif [[ "$first_arg" == "$HOME" || "$first_arg" == "$HOME"/* ]]; then
+                    if [[ "$first_arg" == "$HOME" ]]; then
+                        target_dir="$remote_home"
+                    else
+                        target_dir="$remote_home/${first_arg#"$home_prefix"}"
+                    fi
+                elif [[ "$first_arg" == /* ]]; then
+                    target_dir="$first_arg"
+                elif [[ "$first_arg" == */* ]]; then
+                    target_dir="$remote_home/${first_arg#./}"
+                else
+                    target_dir="$(ock_pick_directory "$first_arg")" || return 1
+                fi
+                if (( $# > 0 )); then
+                    shift
+                fi
+                opencode_args=("$target_dir" "$@")
+                ;;
+        esac
     fi
 
     env OPENCODE_PASSWORD="$password" OPENCODE_ENABLE_EXA=1 \
-        opencode --server "$host_url" "${args[@]}"
+        opencode --server "$host_url" "${opencode_args[@]}"
 }
 
