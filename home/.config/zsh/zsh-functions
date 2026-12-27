@@ -132,6 +132,33 @@ REMOTE
     printf '%s\n' "$selected"
 }
 
+function ock_create_session() {
+    local directory="$1"
+    local host_url="$2"
+    local password="$3"
+    local payload response session_id
+
+    payload="$(python3 -c 'import json,sys; print(json.dumps({"location":{"directory":sys.argv[1]}}))' "$directory")"
+    if ! response="$(printf 'user = "opencode:%s"\n' "$password" | curl -fsS -K - -H "content-type: application/json" -d "$payload" "$host_url/api/session" 2>/dev/null)"; then
+        return 1
+    fi
+    session_id="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])' <<< "$response" 2>/dev/null)" || return 1
+    printf '%s\n' "$session_id"
+}
+
+function ock_latest_session() {
+    local directory="$1"
+    local host_url="$2"
+    local password="$3"
+    local query response
+
+    query="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$directory")"
+    if ! response="$(printf 'user = "opencode:%s"\n' "$password" | curl -fsS -K - "$host_url/api/session?directory=$query&limit=1" 2>/dev/null)"; then
+        return 1
+    fi
+    python3 -c 'import json,sys; items=json.load(sys.stdin).get("data") or []; print(items[0]["id"] if items else "")' <<< "$response" 2>/dev/null
+}
+
 function ock() {
     local host_url="https://knockon.turkey-alhena.ts.net:8443"
     local remote_home="/home/t2knock"
@@ -172,7 +199,53 @@ function ock() {
                 if (( $# > 0 )); then
                     shift
                 fi
-                opencode_args=("$target_dir" "$@")
+                local session_id=""
+                local wants_continue=false
+                local -a forwarded=()
+                local -a remaining=("$@")
+                local arg next i=1
+                while (( i <= ${#remaining[@]} )); do
+                    arg="${remaining[i]}"
+                    case "$arg" in
+                        -s|--session)
+                            if (( i < ${#remaining[@]} )); then
+                                next="${remaining[i+1]}"
+                                session_id="$next"
+                                forwarded+=("$arg" "$next")
+                                (( i += 2 ))
+                            else
+                                forwarded+=("$arg")
+                                (( i += 1 ))
+                            fi
+                            ;;
+                        --session=*)
+                            session_id="${arg#--session=}"
+                            forwarded+=("$arg")
+                            (( i += 1 ))
+                            ;;
+                        -c|--continue)
+                            wants_continue=true
+                            (( i += 1 ))
+                            ;;
+                        *)
+                            forwarded+=("$arg")
+                            (( i += 1 ))
+                            ;;
+                    esac
+                done
+                if [[ -z "$session_id" ]]; then
+                    if [[ "$wants_continue" == true ]]; then
+                        session_id="$(ock_latest_session "$target_dir" "$host_url" "$password" 2>/dev/null)" || session_id=""
+                    fi
+                    if [[ -z "$session_id" ]]; then
+                        if ! session_id="$(ock_create_session "$target_dir" "$host_url" "$password")"; then
+                            print -u2 "failed to create OpenCode session in $target_dir"
+                            return 1
+                        fi
+                    fi
+                    forwarded=(--session "$session_id" "${forwarded[@]}")
+                fi
+                opencode_args=("${forwarded[@]}")
                 ;;
         esac
     fi
