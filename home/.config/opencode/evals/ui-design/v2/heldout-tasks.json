@@ -1,0 +1,29 @@
+{
+  "HA": {
+    "repo": "partner-portal",
+    "before": "fedc34309a1cc84cab7e19cc00a27eee9999953e",
+    "fix": "5d24628ac89a7749284270ce27733f57898f114d",
+    "mode": "fix",
+    "checker": "heldout",
+    "check_arg": "HA",
+    "held_out": true
+  },
+  "HB": {
+    "repo": "partner-portal",
+    "before": "5187e0c104da8c74cc72bbd0a116213465428c17",
+    "fix": "810f9c957b8362be6ff5809d3d3496f5ebaf06e7",
+    "mode": "fix",
+    "checker": "heldout",
+    "check_arg": "HB",
+    "held_out": true
+  },
+  "HC": {
+    "repo": "partner-portal",
+    "before": "b2564bfd399f731fb8c75ca75ba4a4750344f71a",
+    "fix": "705b5a3514db0ff0fed86a9eeb1b59605c896cdd",
+    "mode": "fix",
+    "checker": "heldout",
+    "check_arg": "HC",
+    "held_out": true
+  }
+}

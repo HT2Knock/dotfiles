@@ -1,0 +1,3 @@
+On a phone, the My uploads search field and the Filters button do not line up, and the search placeholder is cut off at 390 px and 320 px widths. Fix the search row so the field and button share the same top and height, both controls stay easy to tap, and the placeholder fits and still names what to search. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

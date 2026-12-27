@@ -40,10 +40,13 @@ ARM_SKILLS = {
     "uipro": ["ui-ux-pro-max"],
     "walk": ["ui-design"],
     "scan": ["ui-design"],
+    "props": ["ui-design"],
 }
 EXPECTED_SKILLS = ARM_SKILLS
 VARIANTS = BASE_ROOT / "variants"
-VARIANT_ARMS = {"walk", "scan"}
+VARIANT_ARMS = {"walk", "scan", "props"}
+PREVIEW = os.environ.get("EVAL_PREVIEW") == "1"
+PREVIEW_TIMEOUT = 240
 EXTERNAL_SOURCES = {
     "impeccable": EXTERNAL / "impeccable/.opencode/skills/impeccable",
     "ui-ux-pro-max": EXTERNAL / "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
@@ -61,6 +64,8 @@ def force_suffix(arm):
     return f"\n\nUse the {names} skills."
 
 TASKS = json.loads((HERE / "tasks.json").read_text())
+TASKS.update(json.loads((HERE / "heldout-tasks.json").read_text()))
+NODE_CHECKERS = {"portal": "portal_check.mjs", "heldout": "heldout_check.mjs"}
 PRINT_LOCK = threading.Lock()
 WRITE_LOCK = threading.Lock()
 CHECK_LOCK_PATH = None
@@ -233,6 +238,59 @@ def make_fixture(repo_name, commit, target):
     commit_fixture(target, "base")
 
 
+def start_preview(task_id, fixture, run_base):
+    ready = run_base / "preview.json"
+    ready.unlink(missing_ok=True)
+    log_handle = open(run_base / "preview.log", "w")
+    proc = subprocess.Popen(
+        ["node", str(HERE / "checks/preview.mjs"), task_id, str(ready)],
+        cwd=fixture,
+        stdout=log_handle,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    deadline = time.time() + PREVIEW_TIMEOUT
+    while time.time() < deadline:
+        if ready.exists() and ready.read_text().strip():
+            info = json.loads(ready.read_text())
+            if "error" in info:
+                stop_preview(proc, info)
+                raise RuntimeError(f"preview failed: {info['error'][:300]}")
+            return proc, info
+        if proc.poll() is not None:
+            raise RuntimeError(f"preview exited rc={proc.returncode}")
+        time.sleep(0.5)
+    stop_preview(proc, None)
+    raise RuntimeError("preview did not become ready")
+
+
+def stop_preview(proc, info):
+    if proc.poll() is None:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+    if info and "port" in info:
+        subprocess.run(
+            ["sh", "-c", f"lsof -t -i tcp:{info['port']} -i tcp:{info['stubPort']} | xargs kill 2>/dev/null || true"],
+            check=False,
+        )
+
+
+def task_prompt(task_id, arm, preview_info):
+    if preview_info:
+        text = (HERE / "prompts/preview" / f"{task_id}.txt").read_text().strip()
+        text = text.replace("{URL}", preview_info["base"])
+    else:
+        text = (HERE / "prompts" / f"{task_id}.txt").read_text().strip()
+    return text + force_suffix(arm)
+
+
 def run_agent(prompt, title, fixture, run_base, config_dir, proof_log, arm, timeout):
     env = os.environ.copy()
     env["OPENCODE_CONFIG_DIR"] = str(config_dir)
@@ -277,9 +335,9 @@ def run_check(task_id, meta, fixture, out_txt, run_base):
     arg = meta.get("check_arg", task_id)
     env = os.environ.copy()
     result = None
-    if checker == "portal":
-        script = fixture / "__eval_portal_check.mjs"
-        shutil.copy2(HERE / "checks/portal_check.mjs", script)
+    if checker in NODE_CHECKERS:
+        script = fixture / f"__eval_{checker}_check.mjs"
+        shutil.copy2(HERE / "checks" / NODE_CHECKERS[checker], script)
         try:
             proc = subprocess.run(
                 ["node", script.name, arg, str(out_txt), str(run_base)],
@@ -365,7 +423,8 @@ def run_one(stamp, task_id, meta, arm, trial):
     run_base = RUN_CONTEXT["runs"] / stamp / f"{run_name}"
     fixture = run_base / "repo"
     run_base.mkdir(parents=True, exist_ok=True)
-    prompt = (HERE / "prompts" / f"{task_id}.txt").read_text().strip() + force_suffix(arm)
+    preview_proc = None
+    preview_info = None
     try:
         make_fixture(meta["repo"], meta["before"], fixture)
         seed = meta.get("seed")
@@ -373,18 +432,29 @@ def run_one(stamp, task_id, meta, arm, trial):
             subprocess.run([sys.executable, str(HERE / seed), str(fixture)], check=True)
             subprocess.run(["git", "add", "-A"], cwd=fixture, check=True)
             commit_fixture(fixture, "seed")
+        if PREVIEW:
+            if meta["repo"] != "partner-portal":
+                raise RuntimeError(f"preview supports partner-portal only, not {meta['repo']}")
+            preview_proc, preview_info = start_preview(task_id, fixture, run_base)
+        prompt = task_prompt(task_id, arm, preview_info)
+        (run_base / "prompt.txt").write_text(prompt + "\n")
         config_dir = RUN_CONTEXT["configs"][arm]
         title = f"eval-{stamp}-{run_name}"
-        rc, secs = run_agent(
-            prompt,
-            title,
-            fixture,
-            run_base,
-            config_dir,
-            RUN_CONTEXT["proof"],
-            arm,
-            int(os.environ.get("EVAL_TASK_TIMEOUT", "900")),
-        )
+        try:
+            rc, secs = run_agent(
+                prompt,
+                title,
+                fixture,
+                run_base,
+                config_dir,
+                RUN_CONTEXT["proof"],
+                arm,
+                int(os.environ.get("EVAL_TASK_TIMEOUT", "900")),
+            )
+        finally:
+            if preview_proc:
+                stop_preview(preview_proc, preview_info)
+                preview_proc = None
         cleanup_fixture_procs(fixture)
         shutil.rmtree(fixture / ".next", ignore_errors=True)
         out_txt = run_base / "out.txt"
@@ -457,6 +527,7 @@ def run_tasks(root, arms, task_ids, trials):
                 "trials": trials,
                 "old_skills_ref": OLD_SKILLS_REF,
                 "force": FORCE,
+                "preview": PREVIEW,
                 "prompt_suffix": {arm: force_suffix(arm) for arm in arms},
             },
             indent=2,

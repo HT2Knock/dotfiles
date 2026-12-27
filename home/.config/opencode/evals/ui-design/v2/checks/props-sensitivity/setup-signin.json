@@ -1,0 +1,1 @@
+[{"do":"goto","path":"/login"},{"do":"fill","label":"Username","value":"airspeed"},{"do":"fill","label":"/^Password$/","value":"airspeed-dev"},{"do":"click","role":"button","name":"Sign in"},{"do":"waitFor","role":"link","name":"/Log a return/","timeout":30000}]

@@ -1,0 +1,7 @@
+{"path": "/damaged-returns/new", "steps": [
+ {"do": "click", "role": "button", "name": "/Paste a Google Drive link.*packing video/"},
+ {"do": "fill", "css": "#video-packing-link", "value": "https://drive.google.com/file/d/privatefile1/view"},
+ {"do": "click", "role": "button", "name": "Copy video"},
+ {"do": "wait", "ms": 8000},
+ {"do": "click", "role": "button", "name": "/Paste another link|packing video/"}
+]}

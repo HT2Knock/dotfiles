@@ -1,0 +1,3 @@
+When a Google Drive video copy fails on the Log damaged return form, the error is easy to miss, the failed link disappears from the card, and reopening the link panel starts empty. Fix the failure flow so the user sees the failure, keeps the link, and can retry it. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. To make a copy fail, open /damaged-returns/new and paste https://drive.google.com/file/d/privatefile1/view as the packing video link. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

@@ -365,3 +365,124 @@ Decision: port the scan variant (walk + `scripts/scan-ui.py`) into
 `~/src/agent-skills/skills/ui-design`, commit `skills: walk interface rules
 and scan source in ui-design reviews`. Rendered-behavior defects (C6) are not
 helped and stay a candidate for property-based checks.
+
+## Rendered-behavior properties (frozen 2026-12-27, before any scored run)
+
+Runner: a Playwright property script, `variants/check-ui.mjs`, copied into the
+`props` variant as `scripts/check-ui.mjs`. Tear was reviewed and kept for a
+later async-order probe; Bombadil was rejected (no seed, local replays can go
+a different way).
+
+Every arm now gets a preview (`EVAL_PREVIEW=1`): `checks/preview.mjs` starts the
+stub PIM and `next dev` outside the agent's view, seeds task data, and
+`prompts/preview/<id>.txt` gives the URL and login. The preview stops before the
+check. Earlier rows had no preview, so `none` and `ui-design` run again under
+the same prompts.
+
+The property list was fixed in the handoff of 2026-12-26 and is frozen here.
+Each property maps to an existing rule in `interface-guidelines.md`; no rule is
+added. P6 is the focus part of the "Restore focus" rule and was named with P3
+in the same plan.
+
+| ID | Property | Rule |
+| --- | --- | --- |
+| P1 | The page does not scroll sideways and no element reaches past the viewport edge outside a scroll container | Safe Areas & Layout: fix content overflow |
+| P2 | No fixed or sticky layer covers a focusable control or an error text, at scroll top or at scroll bottom (bottom-pinned layers) | Focus States: sticky headers/footers/overlays must not cover the focused element |
+| P3 | Each element reached with Tab shows a visible focus change and is in the viewport, not under a fixed or sticky layer | Focus States: interactive elements need visible focus; sticky layers must not cover the focused element |
+| P4 | When an action opens a dialog, no new error text appears outside the dialog | Forms: errors inline next to fields; Focus States: overlays must not cover |
+| P5 | A new error text after an action is in a live region or holds focus; one change is not announced by two live regions | Accessibility: async updates need `aria-live`; Forms: announce async status and errors |
+| P6 | After an action, focus does not fall to `<body>` because the focused element was removed or hidden | Accessibility: restore focus after a dialog or overlay closes; move focus to the first error |
+
+Held-out behavior candidates were read after this list was fixed. Their
+defects (stacking order, misaligned row and cut-off placeholder, error outside
+the viewport) were not added as properties.
+
+### Property sensitivity (2026-12-27, tool only, no agent)
+
+`check-ui.mjs` on before and fix trees, preview seeds, sign-in setup file.
+Flow files and setup are in `checks/props-sensitivity/`.
+
+| Task | Before tree | Fix tree |
+| --- | --- | --- |
+| C6 | C6.1 bulk bar covers Next at 320 px (P2); C6.5 Brand error outside dialog at 320/390/1280 (P4) | both clear |
+| C2 | focus falls to `<body>` after Copy video (P6) at 1280 and 390 | clear |
+| C4 | no flag | no flag |
+
+Both trees of C6 also flag a hidden `sr-only` submit button that takes focus
+(`ReturnsFilters.tsx:111`, P3). It is a real defect outside the key. C4 has no
+property signal: its defect is a design judgement (filter height), so the
+properties can only help C4 through the preview.
+
+Tool changes made during this check (detection only, no new property): error
+text is found by `role="alert"`, by the `aria-describedby` target of an
+`aria-invalid` control, by red text color, and by error words; dialogs without
+`aria-modal` count as modal; top-pinned layers count only at scroll top and
+bottom-pinned layers only at scroll bottom; dev overlays are skipped in the
+focus walk; sign-in runs once per invocation (the portal limits sign-in to 10
+attempts per 15 minutes per address).
+
+### Plan and adoption rule (fixed 2026-12-27, before any scored run)
+
+- Target run: arms `none`, `ui-design`, `props`; `EVAL_FORCE=1`,
+  `EVAL_PREVIEW=1`; tasks C2, C4, C6; 3 trials (27 runs). C6 uses
+  answer-only grades (`regrade_review.py`).
+- Held-out run: three partner-portal fix tasks from unused commits (HA sticky
+  table header over site header, `fedc343`→`5d24628`; HB My uploads search row
+  misaligned and placeholder cut off, `5187e0c`→`810f9c9`; HC failed Mark as
+  Good error outside the viewport, `b2564bf`→`705b5a3`); same arms, 3 trials
+  (27 runs). No property was written for these defects.
+- Adopt `props` into the real skill only if, over target plus held-out runs
+  (18 per arm), `props` passes at least 4 more runs than both `none` and
+  `ui-design`, has at least 2 more passes than both on the held-out tasks
+  alone, and no task drops by 2 or more passes against `none`.
+- Preview effect (separate question): compare `none` and `ui-design` with
+  preview against the earlier rows without preview on C2, C4, C6.
+
+### Target result (2026-12-27, root `v2/props-target`)
+
+27 runs, all `rc=0`, `proof_warnings=0`, A/A outcome disagreement 4/27.
+C6 uses answer-only grades.
+
+| Task | none | ui-design | props |
+| --- | --- | --- | --- |
+| C2 Drive failure | 0/3 | 0/3 | 2/3 |
+| C4 phone filters | 0/3 | 0/3 | 0/3 |
+| C6 Returns review (recall) | 0/3 (2,3,3) | 1/3 (3,5,3) | 1/3 (3,4,3) |
+| Total | 0/9 | 1/9 | 3/9 |
+
+- `props` ran `check-ui.mjs` in 9/9 runs (1 to 4 times); no other arm did.
+  Earlier C2 was 0/9 in every arm without preview.
+- C4: no property signal, no pass in any arm, as the sensitivity predicted.
+- C6 evidenced per defect (none / ui-design / props): bulk bar 3/3/3, status
+  code 2/2/1, muted contrast 0/1/2, badge 3/3/3, picker behind dialog 0/1/1.
+  With the preview every arm found the bulk bar. Two props runs saw the P4
+  Brand flag; one reported it with accepted evidence.
+- Preview alone (none, ui-design vs earlier rows without preview): none 0/9
+  both; ui-design 1/9 vs 0/9.
+- Median seconds: C2 none 131, ui-design 169, props 365; C6 295, 609, 517.
+
+### Held-out result and decision (2026-12-27, root `v2/props-heldout`)
+
+27 runs, all `rc=0`, `proof_warnings=0`, A/A outcome disagreement 6/27.
+
+| Task | none | ui-design | props |
+| --- | --- | --- | --- |
+| HA sticky header layers | 3/3 | 3/3 | 3/3 |
+| HB search row and placeholder | 2/3 | 1/3 | 2/3 |
+| HC error outside viewport | 3/3 | 3/3 | 3/3 |
+| Total | 8/9 | 7/9 | 8/9 |
+
+`props` ran `check-ui.mjs` only on HB (3/3 runs); on HA and HC the agents
+fixed the code directly.
+
+Rule check: combined passes props 11/18, none 8/18, ui-design 8/18 (+3, rule
+needs +4); held-out props +0 over none, +1 over ui-design (rule needs +2).
+**Rule not met: `props` is not adopted.**
+
+Reading: the held-out set is at ceiling (none 3/3 on HA and HC), so it cannot
+show a gain. These tasks skipped the Phase 1 calibration step (drop a task
+when the baseline passes 3/3), and the HA prompt states the fix. The target
+gain is real on C2 (props 2/3, every other C2 run 0/15 across all runs) and
+is the only task where a property reproduces the defect. The next valid test
+is a calibrated held-out set: symptom-only prompts, run `none` first, keep
+only tasks where `none` passes at most 1/3.

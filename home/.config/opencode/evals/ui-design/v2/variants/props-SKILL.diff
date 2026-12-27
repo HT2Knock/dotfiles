@@ -1,0 +1,73 @@
+--- /Users/ht2knock/src/agent-skills/skills/ui-design/SKILL.md	2026-12-25 20:49:14
++++ ui-design/SKILL.md	2026-12-27 12:54:42
+@@ -40,7 +40,7 @@
+    - all relevant states: empty, loading, error, success, disabled, hover,
+      focus-visible, active, selected, and long content.
+ 4. Verify the rendered result at desktop and mobile widths. Check the image, not
+-   only the source.
++   only the source. When the page runs, do the rendered checks in section 3.
+ 
+ ### Review or audit UI
+ 
+@@ -59,7 +59,9 @@
+    the flagged rules and their `file:line`, and the count of rules marked clear
+    and not applicable. Every flagged rule also becomes a finding.
+ 5. Read `references/checklists/index.md` only to select a matching checklist.
+-6. Keep the review read-only unless the user asks for changes. Report the
++6. When the page runs, do the rendered checks in section 3 and add each kept
++   flag as a finding.
++7. Keep the review read-only unless the user asks for changes. Report the
+    evidence you actually saw and any gap a screenshot would settle.
+ 
+ ### Fix a specific issue
+@@ -67,10 +69,34 @@
+ For "make this look better" or one visual complaint, read
+ `references/design-principles.md` and the relevant section of
+ `references/interface-guidelines.md`. Diagnose the cause before editing, make
+-the smallest coherent change, and re-render.
++the smallest coherent change, and re-render. When the page runs, do the
++rendered checks in section 3 before and after the change.
+ 
+-## 3. Finish check
++## 3. Rendered checks
+ 
++When a running page is available (a dev server or a preview URL), check its
++behavior with the property script. Run it from the project root; it uses the
++project's Playwright:
++
++```sh
++node <skill-dir>/scripts/check-ui.mjs --url <base> --path <page> \
++  [--setup signin.json] [--flow flow.json] --out <temp dir>
++```
++
++- It checks 320, 390, and 1280 px by default. It finds sideways overflow, fixed
++  or sticky layers over controls or errors, invisible or hidden focus, errors
++  behind a dialog, errors that are not announced, and focus lost after an
++  action. `--help` gives the step format and the rule for each property.
++- Sign in with a `--setup` file of steps; the script signs in once.
++- For a flow that the task names (a failed save, a dialog, an upload, an
++  error), write a `--flow` file with the user's steps. The script checks after
++  each step.
++- Each flag is a candidate. Open its screenshot or the page, then fix or report
++  it with `file:line`, or drop it with a reason. In a fix task, run it again
++  until the flags in your scope are clear.
++
++## 4. Finish check
++
+ Before calling the UI work done:
+ 
+ - The screen's primary purpose and primary action are clear.
+@@ -84,6 +110,8 @@
+   and readable.
+ - The work is verified against the rendered result, or the unverified part is
+   named.
++- When the page runs, `scripts/check-ui.mjs` has no flag in scope, or each
++  remaining flag is explained.
+ 
+ ## References
+ 
+@@ -95,3 +123,4 @@
+   legacy scans.
+ - `references/guides/index.md` — 38 modern web platform guides.
+ - `scripts/scan-ui.py` — candidate violations of pattern-checkable interface rules.
++- `scripts/check-ui.mjs` — rendered-behavior property checks on a running page.

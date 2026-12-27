@@ -1,0 +1,3 @@
+On a phone, when Mark as Good fails on a Returns row near the bottom of the list, the error message appears at the top of the page and is not visible in the viewport. Fix the failure flow so the error alert is visible in the viewport without the user having to scroll. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /returns page has 7 seeded awaiting returns. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.
