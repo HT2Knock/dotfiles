@@ -529,3 +529,15 @@ regraded on the saved fixtures; before/fix sensitivity still holds.
 Only 1 task is kept, below the minimum of 4, so more tasks are mined before
 scoring. Baseline failures so far (C2, C4, K1) need the rendered page or a
 multi-step flow; plain error-handling tasks pass at baseline.
+
+### K round 2 (2026-12-27, root `v2/calib-none2`)
+
+K9, K10, and K12 were excluded before calibration: upload logic, form
+prefill data, and search ranking are not rendered-behavior defects (plan
+rule). K7 Undo action 3/3, K8 upload progress 3/3, K11 phone overflow 3/3;
+none kept.
+
+Total kept: K1 only. Over 12 calibrated tasks plus HA to HC, the baseline
+passes almost every fix task whose prompt states the symptom. The baseline
+failures are C2, C4, K1 (fix) and the C6/C11 reviews. The scoring run is on
+hold; the minimum of 4 kept tasks is not met.
