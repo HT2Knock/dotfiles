@@ -592,3 +592,29 @@ excluded). Class rule: at least 4 of 5 defects per task are interface defects.
   task above `none` (for example +8 with 4 tasks) and no task is 3 or more
   below `none`. If not met, the H1/H2 gain is not confirmed and the review
   procedure is revisited before other skill work.
+
+### Held-out review set 2 result (2026-12-27, root `v2/review2`)
+
+30 runs, all `rc=0`, proof clean; `ui-design` ran `scan-ui.py` in 15/15 runs.
+Answer-only grades.
+
+| Task | `none` evidenced | `ui-design` evidenced | `none` recall | `ui-design` recall |
+| --- | --- | --- | --- | --- |
+| H6 portal shell | 4,4,5 | 4,4,3 | 4,4,5 | 4,5,4 |
+| H7 upload drawers | 2,1,3 | 3,2,2 | 3,4,5 | 5,3,4 |
+| H8 SKU table | 1,2,1 | 1,1,0 | 4,5,2 | 5,3,2 |
+| H9 allocation overview | 0,0,0 | 2,0,1 | 1,3,3 | 3,3,4 |
+| H10 ledger table | 2,1,0 | 1,1,1 | 3,2,1 | 2,3,3 |
+| Total | 26 | 26 | 49 | 53 |
+
+Rule (+10 evidenced, no task -3): **not met** (+0). On recall, `ui-design` is
++4. 50 found findings lacked accepted evidence, mostly near-miss line numbers
+(`globals.css:85` for `:84`); this applies to both arms, and the recall
+totals give the same reading. Median cost was higher for `ui-design` on 4 of
+5 tasks (for example H10 882k against 192k total tokens).
+
+Reading: the H1/H2 gain did not repeat. H1/H2 defects matched interface
+rules that the walk and scan name (decorative icons, placeholders, colSpan,
+table scope). H8 to H10 are mostly layout judgements read from source
+(column widths, clamping, wrapping), which neither the rules nor the scan
+target. The review procedure helps on rule-shaped defects only.
