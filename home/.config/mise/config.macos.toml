@@ -170,7 +170,6 @@ NSGlobalDomain = { AppleInterfaceStyle = "Dark", NSAutomaticCapitalizationEnable
 "brew:lz4" = "latest"
 "brew:lzo" = "latest"
 "brew:m4" = "latest"
-"brew:mermaid-cli" = "latest"
 "brew:merve" = "latest"
 "brew:mkcert" = "latest"
 "brew:modem-dev/tap/hunk" = "latest"

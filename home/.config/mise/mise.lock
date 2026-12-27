@@ -285,6 +285,15 @@ url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz"
 checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
 url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
 
+[[tools."npm:@mermaid-js/mermaid-cli"]]
+version = "12.2.0"
+aube = { path = "locks/npm-mermaid-js-mermaid-cli/12.2.0~4d3a2c1e", digest = "sha256:319fd9eba9fd371d72dbe73db7e9baf826714a0014a87d32e542f93046eb1dde" }
+backend = "npm:@mermaid-js/mermaid-cli"
+specifiers = ["latest"]
+
+[tools."npm:@mermaid-js/mermaid-cli".options]
+trust_policy_excludes = '["chromium-bidi@157.0.8090-0"]'
+
 [[tools."npm:@tailwindcss/language-server"]]
 version = "0.16.0"
 aube = { path = "locks/npm-tailwindcss-language-server/0.16.0", digest = "sha256:fc4d7ea57df94cfd16f73e26409d8070d4a9383fda9b9e92533a3e3df5c705fe" }
