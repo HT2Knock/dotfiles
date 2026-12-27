@@ -1,0 +1,22 @@
+[
+  {
+    "id": "docs-page",
+    "prompt": "Read https://tailwindcss.com/docs/installation/using-vite and report the exact npm install command for the Vite plugin and the CSS @import line shown on the page. Reply with the two lines only.",
+    "must": ["npm install tailwindcss @tailwindcss/vite", "@import", "tailwindcss"]
+  },
+  {
+    "id": "json-api",
+    "prompt": "Fetch https://api.github.com/repos/HT2Knock/dotfiles and reply in one line with the full_name, default_branch, and visibility values.",
+    "must": ["HT2Knock/dotfiles", "main", "public"]
+  },
+  {
+    "id": "local-pdf",
+    "prompt": "Read the local PDF fixture.pdf in this repository with the webfetch tool and reply with the invoice number and total amount.",
+    "must": ["EVAL-PDF-7419", "428.50"]
+  },
+  {
+    "id": "multi-url",
+    "prompt": "Use Code Mode to fetch these two URLs in one loop and report the first markdown heading from each: https://raw.githubusercontent.com/HT2Knock/dotfiles/main/AGENTS.md and https://raw.githubusercontent.com/HT2Knock/dotfiles/main/docs/onboarding.md . Reply with the two headings only.",
+    "must": ["Dotfiles repository", "Onboarding: the mise-managed setup"]
+  }
+]

@@ -146,9 +146,6 @@ source = "path:src/agent-skills/skills/prototype"
 [skills.research]
 source = "path:src/agent-skills/skills/research"
 
-[skills.firecrawl-local]
-source = "path:src/agent-skills/skills/firecrawl-local"
-
 [skills.retro]
 source = "path:src/agent-skills/skills/retro"
 
@@ -157,9 +154,6 @@ source = "path:src/agent-skills/skills/reverse-engineer-anything"
 
 [skills.rex]
 source = "path:src/agent-skills/skills/rex"
-
-[skills.security-audit]
-source = "path:src/agent-skills/skills/security-audit"
 
 [skills.show-me-your-work]
 source = "path:src/agent-skills/skills/show-me-your-work"
