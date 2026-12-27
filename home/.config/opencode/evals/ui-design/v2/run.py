@@ -46,7 +46,8 @@ EXPECTED_SKILLS = ARM_SKILLS
 VARIANTS = BASE_ROOT / "variants"
 VARIANT_ARMS = {"walk", "scan", "props"}
 PREVIEW = os.environ.get("EVAL_PREVIEW") == "1"
-PREVIEW_TIMEOUT = 240
+PREVIEW_TIMEOUT = 300
+PREVIEW_SCRIPTS = {"partner-portal": "preview.mjs", "pim-ui": "pim_preview.mjs"}
 EXTERNAL_SOURCES = {
     "impeccable": EXTERNAL / "impeccable/.opencode/skills/impeccable",
     "ui-ux-pro-max": EXTERNAL / "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
@@ -247,8 +248,9 @@ def start_preview(task_id, fixture, run_base):
     ready = run_base / "preview.json"
     ready.unlink(missing_ok=True)
     log_handle = open(run_base / "preview.log", "w")
+    script = PREVIEW_SCRIPTS[TASKS[task_id]["repo"]]
     proc = subprocess.Popen(
-        ["node", str(HERE / "checks/preview.mjs"), task_id, str(ready)],
+        ["node", str(HERE / "checks" / script), task_id, str(ready)],
         cwd=fixture,
         stdout=log_handle,
         stderr=subprocess.STDOUT,
@@ -281,8 +283,9 @@ def stop_preview(proc, info):
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
     if info and "port" in info:
+        ports = " ".join(f"-i tcp:{info[key]}" for key in ("port", "stubPort") if key in info)
         subprocess.run(
-            ["sh", "-c", f"lsof -t -sTCP:LISTEN -i tcp:{info['port']} -i tcp:{info['stubPort']} | xargs kill 2>/dev/null || true"],
+            ["sh", "-c", f"lsof -t -sTCP:LISTEN {ports} | xargs kill 2>/dev/null || true"],
             check=False,
         )
 
@@ -291,6 +294,7 @@ def task_prompt(task_id, arm, preview_info):
     if preview_info:
         text = (HERE / "prompts/preview" / f"{task_id}.txt").read_text().strip()
         text = text.replace("{URL}", preview_info["base"])
+        text = text.replace("{SESSION}", preview_info.get("storageState", ""))
     else:
         text = (HERE / "prompts" / f"{task_id}.txt").read_text().strip()
     return text + force_suffix(arm)
@@ -438,8 +442,8 @@ def run_one(stamp, task_id, meta, arm, trial):
             subprocess.run(["git", "add", "-A"], cwd=fixture, check=True)
             commit_fixture(fixture, "seed")
         if PREVIEW:
-            if meta["repo"] != "partner-portal":
-                raise RuntimeError(f"preview supports partner-portal only, not {meta['repo']}")
+            if meta["repo"] not in PREVIEW_SCRIPTS:
+                raise RuntimeError(f"no preview for repo {meta['repo']}")
             preview_proc, preview_info = start_preview(task_id, fixture, run_base)
         prompt = task_prompt(task_id, arm, preview_info)
         (run_base / "prompt.txt").write_text(prompt + "\n")

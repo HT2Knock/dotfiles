@@ -12,6 +12,7 @@ Playwright. Run it from the project root.
   --path <path>         page to check; repeat for more pages (default /)
   --widths <list>       viewport widths, comma separated (default 320,390,1280)
   --setup <file>        JSON steps run once before the pages (sign in); the session is reused
+  --storage-state <file> start from a saved Playwright session (cookies, storage)
   --flow <file>         JSON flow {"path": "/x", "steps": [...]}; repeat for more
   --tabs <n>            Tab presses per page for the focus walk (default 25)
   --no-explore          do not open dialogs or select a row on each page
@@ -50,6 +51,7 @@ function parseArgs(argv) {
     else if (arg === "--widths") options.widths = next().split(",").map((w) => Number.parseInt(w, 10)).filter(Boolean);
     else if (arg === "--setup") options.setup = readJson(next());
     else if (arg === "--flow") options.flows.push(readJson(next()));
+    else if (arg === "--storage-state") options.storageState = resolve(next());
     else if (arg === "--tabs") options.tabs = Number.parseInt(next(), 10);
     else if (arg === "--no-explore") options.explore = false;
     else if (arg === "--out") options.out = resolve(next());
@@ -578,7 +580,7 @@ async function main() {
   } catch (error) {
     die(`cannot launch Chromium: ${error.message.split("\n")[0]}. Run: npx playwright install chromium`);
   }
-  let session;
+  let session = options.storageState;
   try {
     for (const width of options.widths) {
       const mobile = width < 500;
@@ -594,7 +596,7 @@ async function main() {
       const page = await context.newPage();
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error).slice(0, 200)));
-      if (options.setup && !session) {
+      if (options.setup && session === options.storageState) {
         await page.goto(options.url, { waitUntil: "domcontentloaded" });
         for (const step of options.setup) {
           try {
