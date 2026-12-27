@@ -657,3 +657,45 @@ Adoption rule (evidenced findings, summed over tasks and trials):
 - Separately: if neither skill arm is at least 1 per task above `none` on
   set 3, record that the skill gives no review gain on new tasks and ask the
   user whether to keep it.
+
+### Set 3 result (2026-12-28, root `v2/review3`)
+
+90 runs (H11-H15 and H6-H10 x `none`, `prev`, `ui-design` x 3), forced load,
+all `rc=0`, proof clean, `scan-ui.py` ran in 30/30 runs of each skill arm.
+Answer-only grades. Evidenced findings per trial, sum, (raw recall sum):
+
+| Task | `none` | `prev` (`d984ace`) | `ui-design` (`ce66658`) |
+| --- | --- | --- | --- |
+| H11 store pickers | 0,1,1 = 2 (6) | 1,1,1 = 3 (4) | 1,2,2 = 5 (5) |
+| H12 promotion form | 3,2,5 = 10 (15) | 3,1,3 = 7 (15) | 5,2,4 = 11 (15) |
+| H13 SKU replacement | 2,3,2 = 7 (9) | 4,3,4 = 11 (13) | 3,4,4 = 11 (11) |
+| H14 transfer upload | 2,2,4 = 8 (11) | 4,0,0 = 4 (11) | 3,3,3 = 9 (10) |
+| H15 promotions table | 3,1,3 = 7 (9) | 2,3,4 = 9 (12) | 2,3,3 = 8 (9) |
+| **Set 3** | **34 (50)** | **34 (55)** | **44 (50)** |
+| H6 | 14 (15) | 14 (14) | 14 (15) |
+| H7 | 7 (10) | 7 (11) | 8 (12) |
+| H8 | 6 (11) | 1 (10) | 12 (15) |
+| H9 | 0 (9) | 2 (7) | 13 (15) |
+| H10 | 2 (5) | 4 (9) | 10 (13) |
+| **H6-H10** | **29 (50)** | **28 (51)** | **57 (70)** |
+
+Rule: set 3 revised +10 over `prev` (needed +5), largest task drop -1 (H15;
+limit -3), H6-H10 +29 (limit -2). **Met: revised replaces `prev`.** Revised is
+also +10 over `none` on set 3, so the skill shows a review gain on tasks
+chosen after the change; `prev` equals `none` (34 and 34).
+
+Readings and limits:
+
+- The set-3 gain is in evidence, not in raw recall (50, 55, 50). The revised
+  output section asks for the exact line of the class or element, and more
+  findings carry a correct `file:line`. Evidence is the pre-registered
+  metric, and line slack (±3) applies to every arm.
+- Per defect, revised gains on H11 title and popover size, H14 error/retry
+  and pagination, and H15 badge wrapping; it lost H15 "store name truncates
+  with no title" (2, 2, 0).
+- The H6-H10 gain is test fit: the layout rules and detectors were written
+  from the H8-H10 misses. It shows only that the change does what it targets.
+- Variance is high (`prev` H14: 4, 0, 0). Three trials per cell.
+- Median total tokens, revised against `prev`: lower on 3 of 5 set-3 tasks
+  (H11 880k/1.35M, H13 441k/1.45M, H14 602k/722k), higher on H12 (1.89M/644k)
+  and H15 (901k/662k). No consistent cost change.

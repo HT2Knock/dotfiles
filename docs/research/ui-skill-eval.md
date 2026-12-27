@@ -665,3 +665,23 @@ review gain from H1/H2 holds for defects that match a named interface rule
 layout judgements read from source (column widths, clamping, wrapping).
 This narrows conclusion 3 above: the measured value of `ui-design` is a
 rule-walk for rule-shaped defects, at a higher token cost.
+
+### Revised skill and held-out set 3 (2026-12-28)
+
+Change (agent-skills `ce66658`): SKILL.md routes each mode to its own
+references (source review reads only `interface-guidelines.md` and
+`scan-ui.py`), a "Content & Layout from Source" rule section, five new scan
+detectors, X tips that a review can check (sources in `ATTRIBUTION.md`), and an
+output rule that asks for the exact line. Five new review tasks (H11 to H15,
+pim-ui) were chosen after the commit by an agent that did not read the skill,
+newest fix commit first. The adoption rule was committed before the runs
+(dotfiles `7a9769e`).
+
+Result, evidenced findings out of 75 per arm: set 3 `none` 34, `prev` 34,
+revised 44; H6-H10 29, 28, 57 (that gain is test fit). The rule was met and
+the revised skill stays. Raw recall on set 3 did not change (50, 55, 50): the
+gain is findings with a correct location. This is the first held-out set on
+which a skill arm beats `none` by the planned margin; `prev` did not.
+Conclusion 3 now reads: the value of `ui-design` is a rule walk plus a scan
+whose output is checkable; layout rules read from source can be added to that
+walk.
