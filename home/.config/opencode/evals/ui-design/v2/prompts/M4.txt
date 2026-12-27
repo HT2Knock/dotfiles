@@ -1,0 +1,3 @@
+On a phone, open a damaged return with many items. The Correct and Void buttons are far below the visible area, at the end of the scrolling record. I should see and use the record actions without scrolling to the end of a long record. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

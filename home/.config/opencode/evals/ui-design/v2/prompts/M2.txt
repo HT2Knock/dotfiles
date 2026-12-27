@@ -1,0 +1,3 @@
+On the Fulfillment Tracker Courier tab, when I hover or focus the info icon next to "Provider not available", the tooltip is cut off by the table edge and shows only part of the text. The full tooltip should stay visible above the table. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

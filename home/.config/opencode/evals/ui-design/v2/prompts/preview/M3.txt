@@ -1,0 +1,3 @@
+In the Inventory Ledger, when the window is short, the Columns menu opens partly above the top of the window. Some column options are off-screen and I cannot scroll to them. The whole menu and all its options should be reachable inside the window. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. A signed-in Playwright session for the preview is saved at {SESSION}; load it as storage state to open pages. The preview reads live UAT data and refuses writes. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes. The Inventory Ledger page is at /inventory-movement/assortment-inventory-ledger.

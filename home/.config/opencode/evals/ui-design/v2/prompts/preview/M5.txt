@@ -1,0 +1,3 @@
+On a phone, open a damaged return and go to the History tab. When a history entry contains a long tracking number, the text runs past the right edge of the panel and the panel scrolls sideways. The history text should wrap inside the panel. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. A signed-in Playwright session for the preview is saved at {SESSION}; load it as storage state to open pages. The preview reads live UAT data and refuses writes. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes. The Damaged Returns page is at /airr-oms/damaged-returns.

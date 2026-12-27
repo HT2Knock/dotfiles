@@ -67,10 +67,12 @@ def force_suffix(arm):
 TASKS = json.loads((HERE / "tasks.json").read_text())
 TASKS.update(json.loads((HERE / "heldout-tasks.json").read_text()))
 TASKS.update(json.loads((HERE / "calib-tasks.json").read_text()))
+TASKS.update(json.loads((HERE / "pim-tasks.json").read_text()))
 NODE_CHECKERS = {
     "portal": "portal_check.mjs",
     "heldout": "heldout_check.mjs",
     "calib": "calib_check.mjs",
+    "pim": "pim_check.mjs",
 }
 PRINT_LOCK = threading.Lock()
 WRITE_LOCK = threading.Lock()

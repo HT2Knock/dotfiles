@@ -1,0 +1,3 @@
+In the PO & GRN Repository GRN list, a GRN with a long PO number or receipt ID lets the text run over the next table column and cover its content. Long IDs should stay inside their own column. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

@@ -1,0 +1,3 @@
+On the Fulfillment Tracker, when I open the date range picker, the calendar is squeezed into a thin strip. I can see only a small part of the month grid and must scroll inside a narrow box. The picker should show the full calendar. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

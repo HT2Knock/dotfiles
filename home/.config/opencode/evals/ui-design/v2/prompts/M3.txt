@@ -1,0 +1,3 @@
+In the Inventory Ledger, when the window is short, the Columns menu opens partly above the top of the window. Some column options are off-screen and I cannot scroll to them. The whole menu and all its options should be reachable inside the window. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

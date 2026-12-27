@@ -1,0 +1,74 @@
+{
+  "M1": {
+    "repo": "pim-ui",
+    "before": "c5cee12325de3c6507e3aaa4311bf5ecf0814377",
+    "fix": "ad8a7f4e9299079e8a361f444c8f120f486a269e",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M1",
+    "calibrated": true
+  },
+  "M2": {
+    "repo": "pim-ui",
+    "before": "a38149f1ad957ac54607581dc13dc4fc7406a989",
+    "fix": "18977eb743955452aa5e052fa18cb79aea0029f3",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M2",
+    "calibrated": true
+  },
+  "M3": {
+    "repo": "pim-ui",
+    "before": "c85b6658ac85dc861e8b44db9df47c3216e1b865",
+    "fix": "86dd1453eef5224a1de6f7ae08d7963c214c68a2",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M3",
+    "calibrated": true
+  },
+  "M4": {
+    "repo": "pim-ui",
+    "before": "4ec46b05f483bd28fb3df8ab931399cfa0f62ddf",
+    "fix": "039cc0c2a2dd2e348369bc350683d93dc2a4e474",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M4",
+    "calibrated": true
+  },
+  "M5": {
+    "repo": "pim-ui",
+    "before": "ed8916a14e98c116c8ddad45ddf1bd6134775194",
+    "fix": "f41f2135b7db390abd26c37bc92f82d795f6d47c",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M5",
+    "calibrated": true
+  },
+  "M6": {
+    "repo": "pim-ui",
+    "before": "31daa9c2085eafd42ecac11e3e0b93fcace0d6a1",
+    "fix": "b9b9faeb61f427b8ee5a5049d19dce879b898301",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M6",
+    "calibrated": true
+  },
+  "M7": {
+    "repo": "pim-ui",
+    "before": "13acb31f87aab9384e2a7b99da40a18ce13197ea",
+    "fix": "255bd596914f42001fd1ee673eaecdb4dea915c7",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M7",
+    "calibrated": true
+  },
+  "M8": {
+    "repo": "pim-ui",
+    "before": "f1220b9218b54913164affcc15d63497122a3eda",
+    "fix": "53fe3467708ff75c0fd900ac6fb8c4bcbc875a29",
+    "mode": "fix",
+    "checker": "pim",
+    "check_arg": "M8",
+    "calibrated": true
+  }
+}
