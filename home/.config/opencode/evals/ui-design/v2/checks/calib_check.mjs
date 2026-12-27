@@ -615,7 +615,7 @@ try {
     await safe(() =>
       execFileSync("sh", [
         "-c",
-        `lsof -t -i tcp:${servers.port} -i tcp:${servers.stubPort}${servers.proxyPort ? ` -i tcp:${servers.proxyPort}` : ""} | xargs kill 2>/dev/null || true`,
+        `lsof -t -sTCP:LISTEN -i tcp:${servers.port} -i tcp:${servers.stubPort}${servers.proxyPort ? ` -i tcp:${servers.proxyPort}` : ""} | grep -vx ${process.pid} | xargs kill 2>/dev/null || true`,
       ]),
     );
   }

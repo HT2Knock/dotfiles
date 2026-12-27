@@ -104,7 +104,7 @@ function stopAll() {
   }
   if (ports) {
     try {
-      execFileSync("sh", ["-c", `lsof -t -i tcp:${ports.port} -i tcp:${ports.stubPort} | xargs kill 2>/dev/null || true`]);
+      execFileSync("sh", ["-c", `lsof -t -sTCP:LISTEN -i tcp:${ports.port} -i tcp:${ports.stubPort} | grep -vx ${process.pid} | xargs kill 2>/dev/null || true`]);
     } catch {}
   }
 }

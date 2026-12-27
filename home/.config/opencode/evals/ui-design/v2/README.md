@@ -508,3 +508,24 @@ does not already pass.
 - Adoption rule: `props` goes into the real skill only if its passes on the
   kept tasks are at least 3 above both `none` and `ui-design`, and no task
   drops by 2 or more against `none`.
+
+### K calibration (2026-12-27, root `v2/calib-none`, arm `none`, preview)
+
+| Task | none | Kept |
+| --- | --- | --- |
+| K1 status and focus after failed submit | 0/3 | yes |
+| K2 uploads error when API is down | 3/3 | no |
+| K3 record load error | 3/3 | no |
+| K4 failed copy status on two pages | 2/3 | no |
+| K5 invalid link error and focus | 3/3 | no |
+| K6 phone keyboard over Submit | 3/3 | no |
+
+K3 checks first returned no output: the cleanup `lsof -t -i` matched the
+checker's own process (it serves a proxy and holds client sockets) and killed
+it. Cleanup now lists only listening sockets and skips its own pid
+(`calib_check.mjs`, `heldout_check.mjs`, `preview.mjs`, `run.py`). K3 rows were
+regraded on the saved fixtures; before/fix sensitivity still holds.
+
+Only 1 task is kept, below the minimum of 4, so more tasks are mined before
+scoring. Baseline failures so far (C2, C4, K1) need the rendered page or a
+multi-step flow; plain error-handling tasks pass at baseline.

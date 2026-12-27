@@ -282,7 +282,7 @@ def stop_preview(proc, info):
             proc.wait()
     if info and "port" in info:
         subprocess.run(
-            ["sh", "-c", f"lsof -t -i tcp:{info['port']} -i tcp:{info['stubPort']} | xargs kill 2>/dev/null || true"],
+            ["sh", "-c", f"lsof -t -sTCP:LISTEN -i tcp:{info['port']} -i tcp:{info['stubPort']} | xargs kill 2>/dev/null || true"],
             check=False,
         )
 
