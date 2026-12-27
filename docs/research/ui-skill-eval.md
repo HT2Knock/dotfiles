@@ -653,3 +653,15 @@ run did not take place. `props` is not adopted.
   agent can see must not be confounded with the skill.
 - Check before/fix sensitivity for every check, and record refused writes when
   agents use a shared environment.
+
+### Held-out review set 2 (2026-12-27)
+
+Five new review tasks (H6 partner-portal shell; H7 to H10 pim-ui drawers and
+tables), each with 5 interface defects, arms `none` and `ui-design` with the
+scan procedure, rule fixed before runs (+2 evidenced per task). Result:
+evidenced 26 against 26, recall 49 against 53. The rule was not met. The
+review gain from H1/H2 holds for defects that match a named interface rule
+(icons, placeholders, table semantics, live regions) and does not hold for
+layout judgements read from source (column widths, clamping, wrapping).
+This narrows conclusion 3 above: the measured value of `ui-design` is a
+rule-walk for rule-shaped defects, at a higher token cost.
