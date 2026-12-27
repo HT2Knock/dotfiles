@@ -562,3 +562,17 @@ defect shows only after a multi-step flow or is a design judgement) and the
 C6/C11 reviews, where the defect is not named. Skill value shows in
 review mode (scan variant, held-out +10 evidenced), not in symptom-stated
 fixes.
+
+### Tear probe on C2 (2026-12-27, scratch `$TMPDIR/opencode/tear-probe`)
+
+Tear 0.4.0 component test (`tests/drive-copy.tear.tsx`, 252 lines, Vite
+build, `api` stand-in service) mounted `useVideoUploads` and `VideoCard` with
+no Next router or providers; relative `/api/pim/...` fetches were rewritten to
+the stand-in. Before tree: FAIL `failure-focus-in-alert` after 3 steps (paste,
+copy, failed reply) in 2.6 s, replay token reproduced the same 23 exchanges
+twice; the lost link and empty reopen input also failed when their checks ran
+alone. Fix tree: PASS 50 runs, `--twice` same 2427 exchanges, 21.7 s. Setup
+costs: TypeScript 5.x beside Tear (Tear fails on TS 7), a scratch Vite config,
+and the Playwright headless shell. Estimated 2-4 hours to package as an
+async-order reference. Not added to the skill: async-order defects are rare in
+these repositories (C2 only), and any addition needs its own calibrated test.
