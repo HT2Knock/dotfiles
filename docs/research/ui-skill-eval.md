@@ -6,6 +6,16 @@ Decision served: Whether to build an evaluation now, what kind, and what small l
 
 ## Answer
 
+**Update 2026-12-27:** the evaluation ran from 2026-12-23 to 2026-12-27. The
+current result is in "Results 2026-12-25 to 2026-12-27" at the end of this
+file. In short: keep `ui-design` with the scan-and-walk review procedure
+(agent-skills `0de3682`); it gives a measured gain on held-out reviews. Do not
+add the rendered-behavior property script: the cheap baseline already fixes
+almost every real UI defect when the prompt states the symptom, so too few
+hard fix tasks exist to show a gain.
+
+The original design answer of 2026-12-23 follows.
+
 **Yes, evaluate it. Recommendation: GO for a small paired local evaluation now. NO-GO for a single aesthetic score, a full benchmark, or an LLM-only aesthetic judge.**
 
 The merged skill adds original visual rules to three imported bodies of guidance and exposes 138 checklists and 38 platform guides through references (`~/src/agent-skills/skills/ui-design/SKILL.md` lines 3 and 79–86). It has two separate risks: the broad description can trigger on the wrong task, and the references can cost context without changing outcomes. A small paired evaluation can test both. A numeric design score would hide the difference between functional correctness, accessibility, evidence quality, and taste.
@@ -538,3 +548,108 @@ outcome gain. Phase 3 cue tuning is skipped because there is no winner. The
 supported decision is to remove `ui-design`, then update
 `~/work/airrlabs/adam/AGENTS.md` and `verify-pim-ui` pointers. No deletion was
 applied without user confirmation.
+
+The removal candidate above is superseded by the results below. The skill was
+not removed.
+
+## Results 2026-12-25 to 2026-12-27
+
+All runs use `opencode-go/deepseek-v4.1-flash`, 3 trials per arm and task,
+the isolated v2 harness, and a pass rule fixed before each run. Full tables,
+roots, and per-run notes are in
+`~/dotfiles/home/.config/opencode/evals/ui-design/v2/README.md`.
+
+### Grader fix
+
+The review grader read all of `out.txt`, which includes shell output. Text
+that an agent printed with a tool (a test file, skill text, engine output)
+could match a defect that the report never stated. `regrade_review.py` grades
+only the assistant's answer. Answer-only grades changed rows in every arm,
+including `none`. Only answer-only review grades count from 2026-12-25 on.
+
+### Forced load against popular skills
+
+With the skill forced by the user (the user triggers UI skills by hand), the
+own skills had the best static coverage (28 of 30 rule checks against 18 and
+19 for Impeccable and UI UX Pro Max) and pointed to the right rule, but the
+model did not apply what it read: `translate="no"` was exposed in 12 runs and
+found in 0. No arm cleared the A/A noise floor on totals.
+
+### Review procedure: walk and scan
+
+Two variants changed how a review uses the rules, not which rules exist:
+
+- `walk`: mark every rule in `interface-guidelines.md` flagged, clear, or not
+  applicable, with a coverage table (from Checklist-Design `audit.md`).
+- `scan`: `walk` plus `scripts/scan-ui.py`, a pattern scan run first whose hits
+  the model keeps or drops (from Google `legacy-scan` and Impeccable `detect`).
+
+On C11, `scan` passed 3/3 where every earlier run had failed (0/33). Because
+the scan was written after the C11 key was known, two held-out review tasks
+(H1, H2) were written from unused fix commits, with a rule fixed before runs.
+Evidenced findings out of 30: `none` 7, `ui-design` 10, `scan` 17. The rule was
+met, and `scan` became the real skill (agent-skills `0de3682`).
+
+### Rendered-behavior properties
+
+Rendered defects (C6 review, C2 and C4 fixes) did not move in any arm, so a
+Playwright property script (`check-ui.mjs`, six properties tied to existing
+rules: overflow, covered controls, focus visible, error behind a dialog,
+announcements, focus lost) was tested as a `props` arm. Every arm got a
+running preview, so the arms differ only in the skill. Bombadil was rejected
+(no seed, local replays can go a different way); Tear was kept for an
+async-order probe.
+
+| Set | `none` | `ui-design` | `props` |
+| --- | --- | --- | --- |
+| Target C2, C4, C6 | 0/9 | 1/9 | 3/9 |
+| Held-out HA, HB, HC | 8/9 | 7/9 | 8/9 |
+
+`props` passed C2 2/3; every other C2 run in the whole evaluation failed
+(0/15). The rule (+4 of 18 over both arms, +2 on held-out) was not met. The
+held-out set was at ceiling because it skipped calibration.
+
+### Calibrated fix tasks
+
+A calibrated set was then built: symptom-only prompts, before/fix sensitivity
+3/3, and a task kept only when `none` passes at most 1/3. A read-only UAT
+preview for pim-ui was added (Clerk test session, a proxy that refuses all
+writes; 0 writes reached UAT).
+
+| Source | Tasks | Kept |
+| --- | --- | --- |
+| partner-portal round 1 (K1-K6) | 6 | 1 (K1) |
+| partner-portal round 2 (K7, K8, K11) | 3 | 0 |
+| pim-ui (M1-M8) | 8 | 0 |
+
+K9, K10, and K12 were excluded before calibration as logic or data bugs. With
+1 kept task of 17 calibrated, the 4-task minimum was not met and the scoring
+run did not take place. `props` is not adopted.
+
+### Conclusions
+
+1. With a preview and a prompt that states the symptom, the cheap baseline
+   fixes almost every real rendered-behavior defect in both repositories:
+   layout at phone widths, clipped layers, focus traps and focus return,
+   overflow, overlap, error placement.
+2. The baseline fails where the defect is not named (reviews C6, C11, H1, H2),
+   where it shows only after a multi-step async flow (C2, K1), or where it is a
+   design judgement (C4).
+3. The skill's measured value is in review mode: a procedure that walks every
+   rule against the code and starts from a pattern scan. More rules or more
+   coverage did not help; a procedure that forces each rule to be applied did.
+4. The property script helps only on flow defects that a property can
+   reproduce (C2). That class is too rare in the history of these
+   repositories to justify adding the script to the skill now.
+
+### Method lessons
+
+- Grade only the agent's answer, not tool output.
+- Calibrate every new task set against the baseline before scoring.
+  Uncalibrated held-out tasks (HA to HC) gave a ceiling result.
+- Write detectors and properties before reading the task keys, and test them
+  on held-out tasks chosen afterwards.
+- Give every arm the same environment (preview, prompt). A change in what the
+  agent can see must not be confounded with the skill.
+- Check before/fix sensitivity for every check, and record refused writes when
+  agents use a shared environment.
