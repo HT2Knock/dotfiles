@@ -34,4 +34,54 @@ export const SEEDS = {
   },
   K5: async () => {},
   K6: async () => {},
+  K7: async (stubBase) => {
+    await postJson(`${stubBase}/__control/returns`, {
+      rows: [
+        {
+          return_id: "RET-PREVIEW-K7",
+          order_id: "ORD-PREVIEW-K7",
+          platform: "SHOPEE",
+          client_account_code: "BR1",
+          return_status: "in_transit",
+          platform_status: "BUYER_SHIPPED_ITEM",
+          tracking_numbers: ["AWB-PREVIEW-K7"],
+          return_waybill: "WB-PREVIEW-K7",
+          updated_at: "2026-12-15T08:00:00Z",
+        },
+      ],
+    });
+  },
+  K8: async () => {},
+  K9: async () => {},
+  K10: async (stubBase) => {
+    await postJson(`${stubBase}/__control/returns`, {
+      rows: [
+        {
+          return_id: "RET-PREVIEW-K10",
+          order_id: "ORD-PREVIEW-K10",
+          platform: "SHOPEE",
+          client_account_code: "BR2",
+          return_status: "in_transit",
+          platform_status: "BUYER_SHIPPED_ITEM",
+          tracking_numbers: ["FOUND-90401111"],
+          return_waybill: "WB-PREVIEW-K10",
+          updated_at: "2026-12-15T08:00:00Z",
+        },
+      ],
+    });
+  },
+  K11: async (stubBase) => {
+    await postJson(`${stubBase}/api/v1/partner/damaged-returns`, {
+      awb: `AWB-${"9".repeat(90)}`,
+      order_number: `ORD-${"8".repeat(88)}`,
+      brand_unit_code: "BR1",
+      courier: "jt",
+      returned_at: new Date().toISOString(),
+      processed_by: "Ana",
+      notes: "",
+      items: [{ sku: `SKU-${"7".repeat(88)}`, quantity: 1, condition: "used" }],
+      videos: {},
+    });
+  },
+  K12: async () => {},
 };

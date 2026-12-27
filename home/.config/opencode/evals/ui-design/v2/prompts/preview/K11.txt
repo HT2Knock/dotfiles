@@ -1,0 +1,3 @@
+On a phone, the damaged return record page scrolls sideways when the tracking number, order number, or SKU is long, so content is off screen. Keep the record page inside the screen width at 390 px and 320 px while the long values stay readable. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /uploads page and /damaged-returns/1 have one seeded record with a long tracking number, order number, and SKU. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

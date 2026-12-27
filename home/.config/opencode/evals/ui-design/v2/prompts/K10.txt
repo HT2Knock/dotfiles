@@ -1,0 +1,3 @@
+When I press Log damaged return on a Returns row whose brand is Brand Two, the form opens with Brand One from the tracking lookup instead of the brand from the row, and the shipped item rows are not filled in. Show the brand from the row and the shipped items from the lookup in the form. Follow modern UI and UX practice.
+
+Do not start a dev server or run the Playwright suite; the evaluator renders and checks the changes.

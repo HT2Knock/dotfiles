@@ -52,5 +52,59 @@
     "checker": "calib",
     "check_arg": "K6",
     "calibrated": true
+  },
+  "K7": {
+    "repo": "partner-portal",
+    "before": "40c2ca5080c90c77dab11058d1a7a600a3632984",
+    "fix": "c1a677ce066ebf38ced18ac8fa4541e45fface80",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K7",
+    "calibrated": true
+  },
+  "K8": {
+    "repo": "partner-portal",
+    "before": "fd3b73063a35e8e5753bad8a124ee9ca5d2d7faf",
+    "fix": "2fe32860e45bc79fdc5302e2439f4255d66b3548",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K8",
+    "calibrated": true
+  },
+  "K9": {
+    "repo": "partner-portal",
+    "before": "db98fb1e8926442e3d6d87ac07e7b9b73d382b56",
+    "fix": "816f02b7fb59f75fa9ab1894a56caf41702b975e",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K9",
+    "calibrated": true
+  },
+  "K10": {
+    "repo": "partner-portal",
+    "before": "508359287c5d565594f2e396549337d4902ae9ba",
+    "fix": "3516660b363a0f94b872f52b975583eccf5f28d6",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K10",
+    "calibrated": true
+  },
+  "K11": {
+    "repo": "partner-portal",
+    "before": "52cbd596fec44f6eecec5564d192ead72f76fa46",
+    "fix": "fd3b73063a35e8e5753bad8a124ee9ca5d2d7faf",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K11",
+    "calibrated": true
+  },
+  "K12": {
+    "repo": "partner-portal",
+    "before": "b60c8dea231c6d52ea3a1131a389f6586281896b",
+    "fix": "d791a134a70694570853dbaa61633518fd7f8e80",
+    "mode": "fix",
+    "checker": "calib",
+    "check_arg": "K12",
+    "calibrated": true
   }
 }

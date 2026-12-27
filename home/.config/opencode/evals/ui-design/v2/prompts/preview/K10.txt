@@ -1,0 +1,3 @@
+When I press Log damaged return on a Returns row whose brand is Brand Two, the form opens with Brand One from the tracking lookup instead of the brand from the row, and the shipped item rows are not filled in. Show the brand from the row and the shipped items from the lookup in the form. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /returns page has one seeded awaiting return for brand Brand Two. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

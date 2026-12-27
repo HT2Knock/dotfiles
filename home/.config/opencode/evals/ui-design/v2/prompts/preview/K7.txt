@@ -1,0 +1,3 @@
+After I mark a return Good and open the Good outcomes list, the row has no Undo action even while that outcome can still be undone. Show an Undo action on the row so I can put the return back in Awaiting outcome. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /returns page has one seeded awaiting return. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

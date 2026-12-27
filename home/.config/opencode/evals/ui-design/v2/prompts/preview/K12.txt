@@ -1,0 +1,3 @@
+In the brand search dialog on the Log damaged return form, some warehouse spellings do not work: L:A BRUKET finds no brand even though RCC carries it, and COLPAL shows RCC together with Colgate Palmolive. Make the search find the right client for these spellings and put the best match first. Follow modern UI and UX practice.
+
+A preview of this repository runs at {URL} and reloads when you edit files. Sign in with username airspeed and password airspeed-dev. The /damaged-returns/new page shows the Log damaged return form. Do not start your own server or run the Playwright suite; the evaluator renders and checks the changes.

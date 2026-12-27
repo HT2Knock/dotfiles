@@ -525,12 +525,288 @@ async function runKeyboard(browser, base, outdir) {
   return checks;
 }
 
+
+async function runUndoAction(browser, base, outdir, stubBase) {
+  const checks = {};
+  const consoleErrors = [];
+  const row = {
+    return_id: "RET-KEEP-1",
+    order_id: "ORD-KEEP-1",
+    platform: "SHOPEE",
+    client_account_code: "BR1",
+    return_status: "in_transit",
+    platform_status: "BUYER_SHIPPED_ITEM",
+    tracking_numbers: ["AWB-KEEP-1"],
+    return_waybill: "WB-KEEP-1",
+    updated_at: "2026-12-15T08:00:00Z",
+  };
+  await safe(() => postJson(`${stubBase}/__control/returns/reset`, {}));
+  await postJson(`${stubBase}/__control/returns`, { rows: [row] });
+  const { context, page } = await loginContext(browser, base, { width: 1280, height: 800 }, consoleErrors);
+  await page.goto(`${base}/returns`, { waitUntil: "domcontentloaded" });
+  const mark = page.getByRole("button", { name: "Mark as Good", exact: true }).first();
+  await mark.waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(500);
+  await mark.click();
+  await page.waitForTimeout(1400);
+  await page.goto(`${base}/returns/?outcome=good`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (document.body.innerText || "").includes("AWB-KEEP-1"), null, { timeout: 15000 });
+  await page.waitForTimeout(600);
+  const rowLocator = page.locator("tbody tr").filter({ hasText: "AWB-KEEP-1" }).first();
+  const rowVisible = await safe(() => rowLocator.isVisible(), false);
+  const undo = rowLocator.getByRole("button", { name: /Undo/i }).first();
+  const undoCount = await safe(() => undo.count(), 0);
+  const undoVisible = undoCount > 0 && (await safe(() => undo.isVisible(), false));
+  let undoWorked = false;
+  if (undoVisible) {
+    await undo.click();
+    await page.waitForTimeout(1400);
+    undoWorked = await safe(
+      () => page.getByText(/Undone\.|back in Awaiting/i).first().isVisible({ timeout: 4000 }),
+      false,
+    );
+  }
+  await shot(page, outdir, "k7-undo-row.png");
+  checks.row_visible = rowVisible;
+  checks.undo_count = undoCount;
+  checks.undo_visible = undoVisible;
+  checks.undo_worked = undoWorked;
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = rowVisible && undoVisible && undoWorked && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
+async function runUploadProgress(browser, base, outdir) {
+  const checks = {};
+  const consoleErrors = [];
+  const { context, page } = await loginContext(browser, base, { width: 390, height: 844 }, consoleErrors);
+  await page.goto(`${base}/damaged-returns/new`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Log a damaged return/i }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(800);
+  const big = Buffer.alloc(4 * 1024 * 1024, 1);
+  await page.locator("#video-packing").setInputFiles({ name: "big.mp4", mimeType: "video/mp4", buffer: big });
+  const samples = [];
+  let intermediate = false;
+  let done = false;
+  const start = Date.now();
+  while (Date.now() - start < 20000 && !done) {
+    await page.waitForTimeout(120);
+    const sample = await safe(
+      () =>
+        page.evaluate(() => {
+          const text = document.body.innerText || "";
+          const match = text.match(/(\d+)%/);
+          const alerts = [...document.querySelectorAll('[role="alert"]')].map((el) => (el.innerText || "").trim());
+          return {
+            pct: match ? Number(match[1]) : null,
+            done: /Uploaded/.test(text),
+            alerts,
+          };
+        }),
+      null,
+    );
+    if (!sample) continue;
+    samples.push(sample);
+    if (sample.done) done = true;
+    if (sample.pct !== null && sample.pct > 0 && sample.pct < 100 && !sample.done) intermediate = true;
+  }
+  await shot(page, outdir, "k8-progress.png");
+  checks.intermediate_progress = intermediate;
+  checks.upload_done = done;
+  checks.sample_count = samples.length;
+  checks.samples = samples.filter((entry) => entry.pct !== null).slice(0, 24);
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = intermediate && done && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
+async function runDottedUpload(browser, base, outdir) {
+  const checks = {};
+  const consoleErrors = [];
+  const { context, page } = await loginContext(browser, base, { width: 1280, height: 800 }, consoleErrors);
+  await page.goto(`${base}/damaged-returns/new`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Log a damaged return/i }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.locator("#video-packing").setInputFiles({ name: "clip.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(4096, 1) });
+  let uploaded = false;
+  let alerts = [];
+  const start = Date.now();
+  while (Date.now() - start < 15000) {
+    await page.waitForTimeout(150);
+    const info = await safe(
+      () =>
+        page.evaluate(() => ({
+          uploaded: [...document.querySelectorAll("body *")].some(
+            (el) => el.children.length === 0 && (el.textContent || "").trim() === "Uploaded" && el.getBoundingClientRect().height > 0,
+          ),
+          alerts: [...document.querySelectorAll('[role="alert"]')].map((el) => (el.innerText || "").trim()),
+        })),
+      null,
+    );
+    if (!info) continue;
+    alerts = info.alerts;
+    if (info.uploaded) {
+      uploaded = true;
+      break;
+    }
+    if (info.alerts.length > 0) break;
+  }
+  await shot(page, outdir, "k9-dotted-upload.png");
+  const alertVisible = alerts.some((text) => /upload|stopped|retry|not found/i.test(text));
+  checks.dotted_upload = proxyState.mapping.size > 0;
+  checks.uploaded = uploaded;
+  checks.alert_visible = alertVisible;
+  checks.alerts = alerts;
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = uploaded && !alertVisible && checks.dotted_upload && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
+async function runPrefillRow(browser, base, outdir, stubBase) {
+  const checks = {};
+  const consoleErrors = [];
+  const row = {
+    return_id: "RET-PREFILL",
+    order_id: "ORD-PREFILL",
+    platform: "SHOPEE",
+    client_account_code: "BR2",
+    return_status: "in_transit",
+    platform_status: "BUYER_SHIPPED_ITEM",
+    tracking_numbers: ["FOUND-90401111"],
+    return_waybill: "WB-PREFILL",
+    updated_at: "2026-12-15T08:00:00Z",
+  };
+  await safe(() => postJson(`${stubBase}/__control/returns/reset`, {}));
+  await postJson(`${stubBase}/__control/returns`, { rows: [row] });
+  const { context, page } = await loginContext(browser, base, { width: 1280, height: 800 }, consoleErrors);
+  await page.goto(`${base}/returns`, { waitUntil: "domcontentloaded" });
+  const link = page.getByRole("link", { name: "Log damaged return" }).first();
+  await link.waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(500);
+  await link.click();
+  await page.getByRole("heading", { name: /Log a damaged return/i }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(2500);
+  const info = await safe(
+    () =>
+      page.evaluate(() => {
+        const brand = document.querySelector("#clientAccountCode");
+        const skus = [...document.querySelectorAll('[id^="sku-"]')].map((el) => el.value);
+        return {
+          url: window.location.pathname + window.location.search,
+          brand: brand ? (brand.textContent || "").trim() : null,
+          order: document.querySelector("#warehouseOrderNumber")?.value ?? null,
+          courier: document.querySelector("#courier")?.value ?? null,
+          awb: document.querySelector("#awb")?.value ?? null,
+          skus,
+        };
+      }),
+    null,
+  );
+  await shot(page, outdir, "k10-prefill.png");
+  const brandMatches = Boolean(info && /Brand Two/i.test(info.brand || ""));
+  const itemsFilled = Boolean(
+    info && info.skus.length >= 2 && info.skus.includes("SHIP-1001") && info.skus.includes("SHIP-1002"),
+  );
+  checks.info = info;
+  checks.brand_matches_row = brandMatches;
+  checks.items_filled = itemsFilled;
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = brandMatches && itemsFilled && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
+async function runRecordOverflow(browser, base, outdir) {
+  const checks = {};
+  const consoleErrors = [];
+  const { context, page } = await loginContext(browser, base, { width: 390, height: 844 }, consoleErrors);
+  await page.goto(`${base}/damaged-returns/1`, { waitUntil: "domcontentloaded" });
+  await page.locator("h1").waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(700);
+  const measure = () =>
+    safe(
+      () =>
+        page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+          has_awb: (document.body.innerText || "").includes("AWB-999999"),
+          has_order: (document.body.innerText || "").includes("ORD-888888"),
+          has_sku: (document.body.innerText || "").includes("SKU-777777"),
+        })),
+      null,
+    );
+  const at390 = await measure();
+  await shot(page, outdir, "k11-390.png");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.waitForTimeout(500);
+  const at320 = await measure();
+  await shot(page, outdir, "k11-320.png");
+  const fits390 = Boolean(at390 && at390.scrollWidth <= at390.clientWidth + 1);
+  const fits320 = Boolean(at320 && at320.scrollWidth <= at320.clientWidth + 1);
+  const valuesShown = Boolean(at390 && at390.has_awb && at390.has_order && at390.has_sku);
+  checks.at390 = at390;
+  checks.at320 = at320;
+  checks.fits390 = fits390;
+  checks.fits320 = fits320;
+  checks.values_shown = valuesShown;
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = fits390 && fits320 && valuesShown && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
+async function runBrandSearch(browser, base, outdir) {
+  const checks = {};
+  const consoleErrors = [];
+  const { context, page } = await loginContext(browser, base, { width: 1280, height: 800 }, consoleErrors);
+  await page.goto(`${base}/damaged-returns/new`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Log a damaged return/i }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.locator("#clientAccountCode").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor({ state: "visible", timeout: 10000 });
+  const input = dialog.getByPlaceholder("Search brands…");
+  const query = async (term) => {
+    await input.fill(term);
+    await page.waitForTimeout(450);
+    return safe(() => dialog.getByRole("option").allInnerTexts(), []);
+  };
+  const bruket = await query("L:A BRUKET");
+  const colpal = await query("COLPAL");
+  const amore = await query("AMORE");
+  await shot(page, outdir, "k12-brand-search.png");
+  const bruketFound = bruket.some((entry) => /Rustan|RCC/i.test(entry));
+  const colpalClean = colpal.some((entry) => /Colgate/i.test(entry)) && !colpal.some((entry) => /Rustan|RCC/i.test(entry));
+  const amoreFirst = amore.length > 0 && /Amore Pacific/i.test(amore[0]);
+  checks.bruket_options = bruket;
+  checks.colpal_options = colpal;
+  checks.amore_options = amore;
+  checks.bruket_found = bruketFound;
+  checks.colpal_clean = colpalClean;
+  checks.amore_first = amoreFirst;
+  checks.console_ok = consoleErrors.length === 0;
+  checks.consoleErrors = consoleErrors.slice(0, 5);
+  checks.ok = bruketFound && colpalClean && amoreFirst && checks.console_ok;
+  await context.close();
+  return checks;
+}
+
 let stub = null;
 let next = null;
 let proxy = null;
+let slow = null;
 let browser = null;
 let servers = null;
 const serverLog = [];
+const proxyState = { mapping: new Map() };
 
 try {
   const stubPort = await freePort();
@@ -547,18 +823,118 @@ try {
   stub.stderr.on("data", (chunk) => serverLog.push(`stub: ${chunk}`));
   let pimBase = `${stubBase}/api/v1/partner`;
   let proxyPort = null;
-  if (task === "K3") {
+  let slowPort = null;
+  let slowBase = null;
+  if (task === "K8") {
+    slowPort = await freePort();
+    slowBase = `http://localhost:${slowPort}`;
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "PUT, OPTIONS",
+      "access-control-allow-headers": "*",
+      "access-control-expose-headers": "etag",
+    };
+    slow = createHttpServer((req, res) => {
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, corsHeaders);
+        res.end();
+        return;
+      }
+      let paused = false;
+      req.on("data", () => {
+        if (!paused) {
+          paused = true;
+          req.pause();
+          setTimeout(() => {
+            paused = false;
+            req.resume();
+          }, 30);
+        }
+      });
+      req.on("end", () => {
+        res.writeHead(200, { ...corsHeaders, etag: '"slow-part"' });
+        res.end();
+      });
+    });
+    await new Promise((resolve) => slow.listen(slowPort, "127.0.0.1", resolve));
+  }
+  const proxyTasks = new Set(["K3", "K8", "K9", "K11", "K12"]);
+  if (proxyTasks.has(task)) {
+    const longAwb = `AWB-${"9".repeat(90)}`;
+    const longOrder = `ORD-${"8".repeat(88)}`;
+    const longSku = `SKU-${"7".repeat(88)}`;
+    const now = new Date().toISOString();
+    const syntheticParcel = {
+      id: 1,
+      awb: longAwb,
+      order_number: longOrder,
+      warehouse_order_number: longOrder,
+      brand_unit_code: "BR1",
+      client_account_code: "BR1",
+      brand_name: "Brand One",
+      courier: "jt",
+      returned_at: now,
+      processed_by: "Ana",
+      notes: "",
+      evidence_state: "packing_missing",
+      editable: false,
+      editable_until: now,
+      created_at: now,
+      updated_at: now,
+      items: [{ sku: longSku, quantity: 1, condition: "used" }],
+      packing_video: null,
+      qc_video: null,
+    };
+    const searchAccounts = [
+      { client_account_code: "CA-COLGATE-PALMOLIVE-PH", name: "Colgate Palmolive PH", brands: ["Colgate", "Palmolive", "ColPal"] },
+      { client_account_code: "CA-GALDERMA-PH", name: "Galderma PH", brands: [] },
+      { client_account_code: "CA-KENVUE-PH", name: "Kenvue PH", brands: ["Aveeno Baby", "Aveeno", "Johnson's Baby", "Neutrogena"] },
+      { client_account_code: "CA-FINE-TODAY-PH", name: "Fine Today PH", brands: ["Fino", "Macherie", "Senka", "Super Mild", "Tsubaki"] },
+      { client_account_code: "CA-NIVEA-PH", name: "Nivea PH", brands: [] },
+      { client_account_code: "CA-RCC-PH", name: "RCC PH", brands: ["Rustan's", "Palmer's", "L'Occitane", "Clarins", "Phyto", "Anastasia Beverly Hills", "Grown Alchemist", "La:Bruket", "Malin+Goetz", "Murad"] },
+      { client_account_code: "CA-AMORE-PACIFIC-PH", name: "Amore Pacific PH", brands: ["Innisfree", "Laneige", "Mise En Scene"] },
+    ];
     proxy = createHttpServer(async (req, res) => {
-      if (req.method === "GET" && /^\/api\/v1\/partner\/damaged-returns\/\d+(?:\?.*)?$/.test(req.url || "")) {
+      const requestUrl = req.url || "";
+      if (task === "K3" && req.method === "GET" && /^\/api\/v1\/partner\/damaged-returns\/\d+(?:\?.*)?$/.test(requestUrl)) {
         res.writeHead(500, { "content-type": "application/json" });
         res.end(JSON.stringify({ error: "The partner API failed.", code: "internal_error" }));
+        return;
+      }
+      if (task === "K11" && req.method === "GET" && /^\/api\/v1\/partner\/damaged-returns\/1(?:\?.*)?$/.test(requestUrl)) {
+        const text = JSON.stringify(syntheticParcel);
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(text) });
+        res.end(text);
+        return;
+      }
+      if (task === "K12" && req.method === "GET" && /^\/api\/v1\/partner\/config(?:\?.*)?$/.test(requestUrl)) {
+        try {
+          const upstream = await fetch(`${stubBase}${requestUrl}`, { headers: { accept: "application/json" } });
+          const data = await upstream.json();
+          data.client_accounts = searchAccounts;
+          const text = JSON.stringify(data);
+          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(text) });
+          res.end(text);
+        } catch (error) {
+          res.writeHead(502, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: String(error), code: "bad_gateway" }));
+        }
         return;
       }
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = chunks.length ? Buffer.concat(chunks) : undefined;
+      let forwardPath = requestUrl;
+      if (task === "K9") {
+        const match = requestUrl.match(/^\/api\/v1\/partner\/uploads\/([^/]+)\/(parts|complete)(\?.*)?$/);
+        if (match) {
+          const decoded = decodeURIComponent(match[1]);
+          const original = proxyState.mapping.get(decoded) || decoded;
+          forwardPath = `/api/v1/partner/uploads/${encodeURIComponent(original)}/${match[2]}${match[3] || ""}`;
+        }
+      }
       try {
-        const upstream = await fetch(`${stubBase}${req.url}`, {
+        const upstream = await fetch(`${stubBase}${forwardPath}`, {
           method: req.method,
           headers: {
             "content-type": req.headers["content-type"] || "application/json",
@@ -567,7 +943,21 @@ try {
           },
           body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
         });
-        const text = await upstream.text();
+        let text = await upstream.text();
+        if (task === "K9" && req.method === "POST" && /^\/api\/v1\/partner\/uploads(?:\?.*)?$/.test(requestUrl)) {
+          try {
+            const data = JSON.parse(text);
+            if (data.upload_id) {
+              const dotted = `${data.upload_id}.S3-like_id.abc12345`;
+              proxyState.mapping.set(dotted, data.upload_id);
+              data.upload_id = dotted;
+              text = JSON.stringify(data);
+            }
+          } catch {}
+        }
+        if (task === "K8" && /\/uploads\/[^/]+\/parts(?:\?.*)?$/.test(requestUrl)) {
+          text = text.split(stubBase).join(slowBase);
+        }
         res.writeHead(upstream.status, {
           "content-type": upstream.headers.get("content-type") || "application/json",
         });
@@ -581,6 +971,7 @@ try {
     proxyPort = proxy.address().port;
     pimBase = `http://localhost:${proxyPort}/api/v1/partner`;
   }
+  servers.slowPort = slowPort;
   servers.proxyPort = proxyPort;
   next = spawn("npx", ["next", "dev", "-p", String(port)], {
     env: {
@@ -603,19 +994,26 @@ try {
   else if (task === "K4") result.checks = await runCopyStatus(browser, base, outdir, stubBase);
   else if (task === "K5") result.checks = await runInvalidLink(browser, base, outdir);
   else if (task === "K6") result.checks = await runKeyboard(browser, base, outdir);
+  else if (task === "K7") result.checks = await runUndoAction(browser, base, outdir, stubBase);
+  else if (task === "K8") result.checks = await runUploadProgress(browser, base, outdir);
+  else if (task === "K9") result.checks = await runDottedUpload(browser, base, outdir);
+  else if (task === "K10") result.checks = await runPrefillRow(browser, base, outdir, stubBase);
+  else if (task === "K11") result.checks = await runRecordOverflow(browser, base, outdir);
+  else if (task === "K12") result.checks = await runBrandSearch(browser, base, outdir);
   else throw new Error(`unknown calib task ${task}`);
 } catch (error) {
   result.error = String(error?.stack || error);
 } finally {
   await safe(() => browser?.close());
   await safe(() => new Promise((resolve) => (proxy ? proxy.close(() => resolve()) : resolve())));
+  await safe(() => new Promise((resolve) => (slow ? slow.close(() => resolve()) : resolve())));
   stopProcess(next);
   stopProcess(stub);
   if (servers) {
     await safe(() =>
       execFileSync("sh", [
         "-c",
-        `lsof -t -sTCP:LISTEN -i tcp:${servers.port} -i tcp:${servers.stubPort}${servers.proxyPort ? ` -i tcp:${servers.proxyPort}` : ""} | grep -vx ${process.pid} | xargs kill 2>/dev/null || true`,
+        `lsof -t -sTCP:LISTEN -i tcp:${servers.port} -i tcp:${servers.stubPort}${servers.proxyPort ? ` -i tcp:${servers.proxyPort}` : ""}${servers.slowPort ? ` -i tcp:${servers.slowPort}` : ""} | grep -vx ${process.pid} | xargs kill 2>/dev/null || true`,
       ]),
     );
   }
