@@ -702,3 +702,13 @@ task. The detector shows the baseline writes fewer arbitrary values, so the
 gain is in layout and hierarchy as the judge sees it, not in token counts.
 Template markers did not appear in any arm, so the X-tip marker rules are not
 yet tested by a task.
+
+### Closing decisions (2026-12-28)
+
+- The X-tip template-marker rules stay without a dedicated task. They are a
+  few lines, build mode showed no harm, and a marker-provoking task gives
+  little value for its cost.
+- `scan-ui.py` stays in Python: 0.55 s on all of pim-ui `src` (1,080 files),
+  milliseconds on the 2 to 4 files a review names, against 150 to 500 s per
+  agent run. The cost that matters is output size on a whole-repo scan
+  (about 53 KB, mostly `identifier-no-translate` and `three-dots`), not speed.
