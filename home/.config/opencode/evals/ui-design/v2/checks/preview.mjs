@@ -63,6 +63,9 @@ function returnRow(suffix, overrides = {}) {
 }
 
 const SEEDS = {
+  B1: async () => {},
+  B2: async () => {},
+  B3: async () => {},
   C2: async () => {},
   C4: async (stubBase) => {
     for (let index = 1; index <= 6; index += 1) {

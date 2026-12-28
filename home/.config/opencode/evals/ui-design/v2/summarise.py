@@ -124,6 +124,13 @@ def compact_check(task, check):
     if check.get("error"):
         return {"error": check["error"][:300]}
     checks = check.get("checks") if isinstance(check.get("checks"), dict) else check
+    if "typecheck_ok" in checks and "counts" in checks:
+        return {
+            "ok": checks.get("ok"),
+            "typecheck_ok": checks.get("typecheck_ok"),
+            "total": checks.get("total"),
+            "counts": checks.get("counts"),
+        }
     if "recall" in checks:
         return {
             "ok": checks.get("ok"),
@@ -275,7 +282,7 @@ def main():
             passes = sum(
                 1
                 for item in items
-                if ((item["row"].get("check") or {}).get("checks") or {}).get("ok")
+                if (((item["row"].get("check") or {}).get("checks") or item["row"].get("check")) or {}).get("ok")
             )
             loaded = sum(1 for item in items if item["loaded"] > 0)
             non_cached = [item["tokens"]["non_cached"] for item in items if item["tokens"]]
@@ -298,8 +305,8 @@ def main():
                     sa, sb = a["row"].get("secs") or 0, b["row"].get("secs") or 0
                     denom = max(1, (sa + sb) / 2)
                     noise_pairs.append(("secs", abs(sa - sb) / denom))
-                    oka = ((a["row"].get("check") or {}).get("checks") or {}).get("ok")
-                    okb = ((b["row"].get("check") or {}).get("checks") or {}).get("ok")
+                    oka = (((a["row"].get("check") or {}).get("checks") or a["row"].get("check")) or {}).get("ok")
+                    okb = (((b["row"].get("check") or {}).get("checks") or b["row"].get("check")) or {}).get("ok")
                     outcome_pairs += 1
                     if bool(oka) != bool(okb):
                         outcome_disagree += 1

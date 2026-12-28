@@ -70,6 +70,7 @@ TASKS.update(json.loads((HERE / "heldout-tasks.json").read_text()))
 TASKS.update(json.loads((HERE / "calib-tasks.json").read_text()))
 TASKS.update(json.loads((HERE / "pim-tasks.json").read_text()))
 TASKS.update(json.loads((HERE / "review-tasks.json").read_text()))
+TASKS.update(json.loads((HERE / "build-tasks.json").read_text()))
 NODE_CHECKERS = {
     "portal": "portal_check.mjs",
     "heldout": "heldout_check.mjs",
@@ -426,6 +427,31 @@ def run_check(task_id, meta, fixture, out_txt, run_base):
                 "task": task_id,
                 "error": f"review check returned no output rc={proc.returncode}: {proc.stderr[-500:]}",
             }
+    elif checker == "build":
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(HERE / "checks/build_check.py"),
+                arg,
+                str(fixture),
+                str(run_base),
+            ],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=int(os.environ.get("EVAL_CHECK_TIMEOUT", "360")),
+        )
+        lines = [line for line in proc.stdout.splitlines() if line.strip()]
+        if lines:
+            try:
+                result = json.loads(lines[-1])
+            except Exception:
+                result = {"task": task_id, "error": f"bad build check json: {lines[-1][:300]}"}
+        else:
+            result = {
+                "task": task_id,
+                "error": f"build check returned no output rc={proc.returncode}: {proc.stderr[-500:]}",
+            }
     else:
         result = {"task": task_id, "error": f"unknown checker {checker}"}
     return result
@@ -445,6 +471,16 @@ def run_one(stamp, task_id, meta, arm, trial):
             subprocess.run([sys.executable, str(HERE / seed), str(fixture)], check=True)
             subprocess.run(["git", "add", "-A"], cwd=fixture, check=True)
             commit_fixture(fixture, "seed")
+        is_build = meta.get("checker") == "build"
+        if is_build:
+            base_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=fixture,
+                text=True,
+                capture_output=True,
+                check=True,
+            ).stdout.strip()
+            (run_base / "base.sha").write_text(base_sha + "\n")
         if PREVIEW:
             if meta["repo"] not in PREVIEW_SCRIPTS:
                 raise RuntimeError(f"no preview for repo {meta['repo']}")
@@ -464,20 +500,38 @@ def run_one(stamp, task_id, meta, arm, trial):
                 arm,
                 int(os.environ.get("EVAL_TASK_TIMEOUT", "900")),
             )
-        finally:
+        except BaseException:
             if preview_proc:
                 stop_preview(preview_proc, preview_info)
                 preview_proc = None
-        cleanup_fixture_procs(fixture)
-        shutil.rmtree(fixture / ".next", ignore_errors=True)
+            raise
+        if not is_build and preview_proc:
+            stop_preview(preview_proc, preview_info)
+            preview_proc = None
         out_txt = run_base / "out.txt"
-        with open(RUN_CONTEXT["lock_path"], "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+
+        def run_locked_check():
+            with open(RUN_CONTEXT["lock_path"], "w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                try:
+                    log(f"check start {run_name} rc={rc} secs={secs}")
+                    return run_check(task_id, meta, fixture, out_txt, run_base)
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+
+        if is_build:
             try:
-                log(f"check start {run_name} rc={rc} secs={secs}")
-                check = run_check(task_id, meta, fixture, out_txt, run_base)
+                check = run_locked_check()
             finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+                if preview_proc:
+                    stop_preview(preview_proc, preview_info)
+                    preview_proc = None
+                cleanup_fixture_procs(fixture)
+                shutil.rmtree(fixture / ".next", ignore_errors=True)
+        else:
+            cleanup_fixture_procs(fixture)
+            shutil.rmtree(fixture / ".next", ignore_errors=True)
+            check = run_locked_check()
         row = {
             "suite": "tasks",
             "run": run_name,

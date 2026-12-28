@@ -1,0 +1,47 @@
+{
+  "B1": {
+    "repo": "partner-portal",
+    "before": "0ac2c113b8f83f4a25ad57dd8330303a4dea8b32",
+    "fix": null,
+    "mode": "build",
+    "checker": "build",
+    "check_arg": "B1",
+    "route": "/overview"
+  },
+  "B2": {
+    "repo": "partner-portal",
+    "before": "0ac2c113b8f83f4a25ad57dd8330303a4dea8b32",
+    "fix": null,
+    "mode": "build",
+    "checker": "build",
+    "check_arg": "B2",
+    "route": "/returns/RET-2026-0142"
+  },
+  "B3": {
+    "repo": "partner-portal",
+    "before": "0ac2c113b8f83f4a25ad57dd8330303a4dea8b32",
+    "fix": null,
+    "mode": "build",
+    "checker": "build",
+    "check_arg": "B3",
+    "route": "/settings"
+  },
+  "B4": {
+    "repo": "pim-ui",
+    "before": "ef50208137f125ef5ee7d52e7ead10dea8f11654",
+    "fix": null,
+    "mode": "build",
+    "checker": "build",
+    "check_arg": "B4",
+    "route": "/analytics/stock-health"
+  },
+  "B5": {
+    "repo": "pim-ui",
+    "before": "ef50208137f125ef5ee7d52e7ead10dea8f11654",
+    "fix": null,
+    "mode": "build",
+    "checker": "build",
+    "check_arg": "B5",
+    "route": "/analytics/saved-views"
+  }
+}
