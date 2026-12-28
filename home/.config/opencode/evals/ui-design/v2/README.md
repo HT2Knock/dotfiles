@@ -741,3 +741,43 @@ Adoption rule:
 - If the detector improves but pairwise win rate is below 0.4, the X-tip
   changes in `design-principles.md` are reverted and retested.
 - Report revised against `none` in the same form.
+
+### Build-mode result (2026-12-28, root `v2/build3`)
+
+45 runs (B1-B5 x `none`, `prev`, `ui-design` x 3), forced load, preview for
+every arm, proof clean, typecheck 45/45, screenshots 45/45. B4-prev-3 hit the
+900 s timeout after it wrote a working screen; it is counted.
+
+Blind pairwise (135 judgements, each pair in both orders, split = tie):
+
+| Pair | Wins | Ties | Win rate |
+| --- | --- | --- | --- |
+| `ui-design` vs `prev` | 23 : 11 | 11 | **0.68** |
+| `ui-design` vs `none` | 37 : 3 | 5 | **0.93** |
+| `prev` vs `none` | 35 : 5 | 5 | 0.88 |
+
+Revised won or tied against `prev` on every task (B1 3:3, B2 6:3, B3 6:2,
+B4 3:2, B5 5:1).
+
+Detector totals (lower is better): `none` 62, `prev` 104, `ui-design` 78.
+Per task (`none` / `prev` / revised): B1 24/17/18, B2 1/3/6, B3 9/14/11,
+B4 19/59/38, B5 9/11/5. Almost all counts are arbitrary Tailwind values
+(44/75/59) and excess font sizes (16/21/15); template markers were near zero
+in every arm (one eyebrow in `none`), and bold weights fell from 5 to 1.
+
+Rule: detector 25% lower than `prev` (78 against 104, exactly at the limit),
+win rate 0.68 (needed 0.5), no typecheck failure. **Met: the revised build
+guidance stays.**
+
+Readings:
+
+- The judge prefers screens built with either skill version over the
+  baseline by a wide margin, and prefers the revised version over `prev`.
+- The detector does not agree with the judge on `none`: the baseline writes
+  fewer arbitrary values (62) but loses 37 of 40 decided pairs. The detector
+  measures token discipline, not quality; with this agent model the template
+  markers that the X tips name did not appear without the skill either, so
+  that part of the change is not tested by these tasks.
+- Cost: both skill arms use more tokens than `none` (median total 1.2x to
+  3.7x). Revised is lower than `prev` on B3, B4, B5 and higher on B1, B2.
+- B4 has high variance (revised 7, 28, 3).

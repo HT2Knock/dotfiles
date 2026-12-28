@@ -685,3 +685,20 @@ which a skill arm beats `none` by the planned margin; `prev` did not.
 Conclusion 3 now reads: the value of `ui-design` is a rule walk plus a scan
 whose output is checkable; layout rules read from source can be added to that
 walk.
+
+### Build mode (2026-12-28)
+
+Five new-screen tasks (B1 to B5, partner-portal and pim-ui), written by an
+agent that did not read the skill, preview for every arm, blind pairwise
+judge (`claude-sonnet-5.6`, both orders) plus a token and template-marker
+detector. Rule fixed before tasks (dotfiles `9d91adb`).
+
+Result: the judge preferred revised over `prev` 23 to 11 (11 ties) and over
+`none` 37 to 3; `prev` over `none` 35 to 5. Detector: revised 25% lower than
+`prev` (78 against 104). Rule met. This is the first measured build-mode gain
+for the skill: screens built with it are judged better than baseline screens
+on 4 of 5 tasks, and the revised version improves on the old one on every
+task. The detector shows the baseline writes fewer arbitrary values, so the
+gain is in layout and hierarchy as the judge sees it, not in token counts.
+Template markers did not appear in any arm, so the X-tip marker rules are not
+yet tested by a task.
