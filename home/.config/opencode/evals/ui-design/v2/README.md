@@ -699,3 +699,45 @@ Readings and limits:
 - Median total tokens, revised against `prev`: lower on 3 of 5 set-3 tasks
   (H11 880k/1.35M, H13 441k/1.45M, H14 602k/722k), higher on H12 (1.89M/644k)
   and H15 (901k/662k). No consistent cost change.
+
+## Build mode: detector and blind pairwise (plan fixed 2026-12-28, before tasks are written)
+
+Question: does the revised skill (`ce66658`) make new screens better than
+`prev` (`d984ace`) and `none`? Set 3 tested only the source review path.
+
+Tasks B1-B5: each asks for one new screen in partner-portal or pim-ui from a
+short product brief with static or seeded data (no backend writes), with a
+preview running (`EVAL_PREVIEW=1`, same prompt for every arm). The brief names
+the route and the data, not visual rules. Tasks are written by an agent that
+does not read the skill.
+
+Score 1, detector (`checks/build_check.py`, deterministic, on the agent's
+diff only): counts per run of raw color values and arbitrary Tailwind values
+outside the project tokens, distinct font sizes on the new screen, weights
+above semibold, and template markers (gradients, glows, colored left-border
+strips, eyebrow labels, sparkle icons, emoji icons, filler copy, decorative
+pulse). A run whose typecheck fails scores as failed. Lower count is better.
+
+Score 2, blind pairwise: after each run, the evaluator renders the route at
+1280 and 375 px. A judge model compares two screenshots sets of the same task
+(arm names hidden, order random, each pair judged twice with the order
+swapped; a split verdict counts as a tie) on: clear primary action and
+hierarchy, fit with the rest of the product, clutter, and layout at both
+widths. Judge model differs from the agent model.
+
+Sensitivity before runs: the detector scores a seeded template-heavy screen
+higher than the repository's own best screen on every counted class; the
+judge prefers the repository's screen over the seeded one in both orders on
+at least 4 of 5 pairs, and its swap agreement on 5 neutral pairs is recorded.
+
+Arms `none`, `prev`, `ui-design`, `EVAL_FORCE=1`, 3 trials (45 runs).
+
+Adoption rule:
+
+- Revised build guidance stays if, against `prev`, its detector total is at
+  least 25% lower, and its pairwise win rate (wins / (wins + losses), ties
+  out) is at least 0.5, and no task shows a typecheck failure that `prev`
+  does not have.
+- If the detector improves but pairwise win rate is below 0.4, the X-tip
+  changes in `design-principles.md` are reverted and retested.
+- Report revised against `none` in the same form.
