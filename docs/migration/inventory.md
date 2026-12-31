@@ -41,7 +41,7 @@ lives. Both machines run `main`. The design and the phase list are in
   `~/.config/opencode/skills` from `~/src/agent-skills`. The work-only skills
   (`atlassian-cli`, `gcx`) and `vercel-react-best-practices` live in the work
   workspace. 27 skills link with the `fnox` skill. `security-audit` and
-  `firecrawl-local` were removed in the December 2026 cleanup. The `webfetch`
+  `firecrawl-local` were removed in the December 2026 cleanup. The `read_webpage`
   OpenCode plugin tool replaces built-in `webfetch` and runs `firecrawl-local`.
 - Secrets: `~/.secrets/opencode-env.zsh` is gone. The values live in
   `home/.config/fnox/config.toml`, encrypted to an age identity at
@@ -110,7 +110,7 @@ lives. Both machines run `main`. The design and the phase list are in
   `teams-browser` were removed in the December 2026 skill audit. The host work
   config and environment selector are removed. The old `browser` skill is
   deleted from the repository. The `firecrawl-local` skill was also removed
-  and replaced by the `webfetch` OpenCode plugin tool.
+  and replaced by the `read_webpage` OpenCode plugin tool.
 - Phase 3: `~/.config/age/keys.txt` is on the Mac at mode `0600`, the same
   identity as knockon. `fnox check` is healthy and `fnox get EXA_API_KEY`
   returns a value. `~/.config/opencode/ntfy.json` deploys with `mode = "fnox"`

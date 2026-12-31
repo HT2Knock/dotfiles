@@ -1,9 +1,13 @@
 import { existsSync, statSync } from "node:fs"
-import { homedir } from "node:os"
-import { basename, extname, isAbsolute, join, resolve } from "node:path"
+import { mkdir, writeFile } from "node:fs/promises"
+import { randomUUID } from "node:crypto"
+import { homedir, tmpdir } from "node:os"
+import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path"
 
 const TIMEOUT_MS = 180_000
 const MAX_OUTPUT = 120_000
+const MAX_PREVIEW = 4_000
+const AUTO_SAVE_DIR = join(tmpdir(), "opencode-webfetch")
 const DEFAULT_MAP_LIMIT = 200
 const DEFAULT_CRAWL_LIMIT = 20
 
@@ -28,7 +32,7 @@ const INPUT = {
     url: {
       type: "string",
       description:
-        "HTTP(S) URL. For scrape, this can also be a path to an existing local PDF, DOCX, or XLSX file.",
+        "HTTP(S) URL. For scrape, this can also be a path to an existing local PDF, DOCX, XLSX, HTML, or text file.",
     },
     format: {
       type: "string",
@@ -62,21 +66,26 @@ const INPUT = {
     },
     out: {
       type: "string",
-      description: "Crawl only: directory for one markdown file per page.",
+      description:
+        "Scrape or map: write the full output to this file path. Crawl: directory for one markdown file per page.",
     },
   },
   required: ["url"],
   additionalProperties: false,
 }
 
-const DESCRIPTION = `Fetch web content as clean markdown on this machine.
+const DESCRIPTION = `Read web pages and local documents as clean main-content markdown on this machine.
+
+Use read_webpage for documentation pages, articles, JavaScript-rendered pages, local PDF, DOCX, XLSX, HTML, or text files, site maps, and crawls. Prefer it over curl for page reads: it removes navigation and boilerplate, so the markdown is cleaner and shorter than raw HTML.
+
+Do not use read_webpage for JSON APIs, custom headers or auth, POST requests, status probes, or binary downloads. Use shell curl, or Code Mode fetch for scripts and loops.
 
 Actions:
-- scrape (default): fetch one URL or a local PDF, DOCX, or XLSX file. Returns the main content as markdown. Use format for html, rawHtml, or links. Use full_page to keep navigation.
+- scrape (default): read one URL or local file. Returns the main content as markdown. Use format for html, rawHtml, or links. Use full_page to keep navigation.
 - map: list the URLs of a site. Optional search filter; default limit ${DEFAULT_MAP_LIMIT}.
 - crawl: fetch many pages under one site. Default limit ${DEFAULT_CRAWL_LIMIT}; optional max_depth and out directory.
 
-Use this for documentation pages, articles, JavaScript-rendered pages, PDFs, Office files, JSON, plain text, and APIs. Public URLs only unless allow_private is true. Blocked pages can fall back to the Firecrawl cloud when signed in.`
+Large output: pass out to save scrape or map output to a file. Oversized output is saved automatically to a temp file. The result gives the file path and a short preview; use read or grep on the saved file. Public URLs only unless allow_private is true. Blocked pages can fall back to the Firecrawl cloud when signed in.`
 
 export function is_private_host(hostname) {
   const host = String(hostname || "")
@@ -135,7 +144,7 @@ export function build_args(input, local = false) {
     if (!input.allow_private) args.push("--public-only")
     return args
   }
-  throw new Error(`webfetch: unknown action ${action}`)
+  throw new Error(`read_webpage: unknown action ${action}`)
 }
 
 function firecrawl_command() {
@@ -164,6 +173,42 @@ function truncate_output(text) {
   return `${text.slice(0, MAX_OUTPUT)}\n[truncated: ${text.length - MAX_OUTPUT} more characters]`
 }
 
+function preview_output(text) {
+  if (text.length <= MAX_PREVIEW) return text
+  return `${text.slice(0, MAX_PREVIEW)}\n[truncated: ${text.length - MAX_PREVIEW} more characters; read or grep the saved file]`
+}
+
+function output_extension(action, format) {
+  if (action === "map" || format === "links") return "json"
+  if (format === "html" || format === "rawHtml") return "html"
+  if (!format || format === "markdown") return "md"
+  return "txt"
+}
+
+function resolve_out_path(value, directory) {
+  const candidate = value.startsWith("~/") ? join(homedir(), value.slice(2)) : value
+  return isAbsolute(candidate) ? candidate : resolve(directory, candidate)
+}
+
+async function save_output(text, file) {
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, text)
+}
+
+async function present_output(text, { action, format, out, directory }) {
+  if (out && action !== "crawl") {
+    const file = resolve_out_path(out, directory)
+    await save_output(text, file)
+    return `Saved ${text.length} characters to ${file}.\n\n${preview_output(text)}`
+  }
+  if (text.length > MAX_OUTPUT) {
+    const file = join(AUTO_SAVE_DIR, `${action}-${Date.now()}-${randomUUID().slice(0, 8)}.${output_extension(action, format)}`)
+    await save_output(text, file)
+    return `Output was ${text.length} characters (limit ${MAX_OUTPUT}). Full output saved to ${file}. Use read or grep on that file.\n\n${preview_output(text)}`
+  }
+  return text
+}
+
 async function spawn_firecrawl(args, directory, timeout_ms = TIMEOUT_MS) {
   let child
   try {
@@ -174,7 +219,7 @@ async function spawn_firecrawl(args, directory, timeout_ms = TIMEOUT_MS) {
       signal: AbortSignal.timeout(timeout_ms),
     })
   } catch (error) {
-    throw new Error(`webfetch: firecrawl-local is not installed or cannot run: ${error.message}`)
+    throw new Error(`read_webpage: firecrawl-local is not installed or cannot run: ${error.message}`)
   }
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(),
@@ -182,18 +227,18 @@ async function spawn_firecrawl(args, directory, timeout_ms = TIMEOUT_MS) {
     child.exited,
   ])
   if (child.signalCode === "SIGTERM") {
-    throw new Error(`webfetch did not finish within ${timeout_ms / 1000} s`)
+    throw new Error(`read_webpage did not finish within ${timeout_ms / 1000} s`)
   }
   if (code !== 0) {
     const detail = (stderr || stdout).trim() || `exit code ${code}`
-    throw new Error(`webfetch failed: ${truncate_output(detail)}`)
+    throw new Error(`read_webpage failed: ${truncate_output(detail)}`)
   }
-  return truncate_output((stdout || stderr).trim())
+  return (stdout || stderr).trim()
 }
 
 export async function run_webfetch(input, directory) {
   if (!input || typeof input.url !== "string" || !input.url.trim()) {
-    throw new Error("webfetch: url is required")
+    throw new Error("read_webpage: url is required")
   }
   const action = input.action || "scrape"
   const local_path = local_file_path(input, directory)
@@ -212,26 +257,25 @@ export async function run_webfetch(input, directory) {
     try {
       const loopback = `http://127.0.0.1:${server.port}/${encodeURIComponent(filename)}`
       const args = build_args({ ...input, action: "scrape", url: loopback }, true)
-      return await spawn_firecrawl(args, directory)
+      const output = await spawn_firecrawl(args, directory)
+      return await present_output(output, { action: "scrape", format: input.format, out: input.out, directory })
     } finally {
       server.stop(true)
     }
   }
   if (!/^https?:\/\//i.test(input.url)) {
-    throw new Error("webfetch: url must be an HTTP(S) URL or an existing local file path")
+    throw new Error("read_webpage: url must be an HTTP(S) URL or an existing local file path")
   }
   if (!input.allow_private && is_private_url(input.url)) {
     throw new Error(
-      "webfetch: refusing a localhost or private-network URL; pass allow_private: true to allow it",
+      "read_webpage: refusing a localhost or private-network URL; pass allow_private: true to allow it",
     )
   }
   if (action !== "scrape" && action !== "map" && action !== "crawl") {
-    throw new Error(`webfetch: unknown action ${action}`)
+    throw new Error(`read_webpage: unknown action ${action}`)
   }
-  if (action === "map" && !input.allow_private && is_private_url(input.url)) {
-    throw new Error("webfetch: refusing a private URL for map")
-  }
-  return spawn_firecrawl(build_args({ ...input, action }, false), directory)
+  const output = await spawn_firecrawl(build_args({ ...input, action }, false), directory)
+  return await present_output(output, { action, format: input.format, out: input.out, directory })
 }
 
 export default {
@@ -239,9 +283,12 @@ export default {
   async setup(ctx) {
     const directory = ctx.location.directory
     await ctx.tool.transform((tools) => {
+      for (const tool of tools.list()) {
+        if (tool.name === "webfetch") tools.remove(tool.id)
+      }
       tools.add({
-        name: "webfetch",
-        options: { codemode: true, pinned: true, permission: "webfetch_plugin" },
+        name: "read_webpage",
+        options: { codemode: false, permission: "webfetch_plugin" },
         description: DESCRIPTION,
         input: INPUT,
         execute: async (input) => {

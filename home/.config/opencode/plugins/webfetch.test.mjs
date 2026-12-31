@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import plugin, {
@@ -15,13 +15,16 @@ test("plugin exposes the expected id", () => {
   expect(plugin.id).toBe("personal.webfetch")
 })
 
-test("plugin registers one Code Mode tool with its own permission", async () => {
+test("plugin removes the built-in webfetch and registers one direct tool with its own permission", async () => {
   let registered
+  const removed = []
   await plugin.setup({
     location: { directory: root },
     tool: {
       transform: async (add) => {
         add({
+          list: () => [{ id: "tool_webfetch", name: "webfetch" }],
+          remove: (id) => removed.push(id),
           add: (definition) => {
             registered = definition
           },
@@ -29,11 +32,14 @@ test("plugin registers one Code Mode tool with its own permission", async () => 
       },
     },
   })
-  expect(registered.name).toBe("webfetch")
-  expect(registered.options.codemode).toBe(true)
-  expect(registered.options.pinned).toBe(true)
+  expect(removed).toEqual(["tool_webfetch"])
+  expect(registered.name).toBe("read_webpage")
+  expect(registered.options.codemode).toBe(false)
+  expect(registered.options.pinned).toBeUndefined()
   expect(registered.options.permission).toBe("webfetch_plugin")
   expect(registered.description).toContain("scrape (default)")
+  expect(registered.description).toContain("Do not use read_webpage for JSON APIs")
+  expect(registered.description).toContain("Use shell curl, or Code Mode fetch")
 })
 
 test("detects private hosts", () => {
@@ -75,6 +81,15 @@ test("builds scrape args with format, full_page, and browser", () => {
     "--full-page",
     "--browser",
     "always",
+    "--public-only",
+  ])
+})
+
+test("builds scrape args without --out", () => {
+  expect(build_args({ url: "https://example.com", out: "pages/readme.html" })).toEqual([
+    "scrape",
+    "https://example.com",
+    "--markdown",
     "--public-only",
   ])
 })
@@ -129,6 +144,31 @@ test("scrapes an existing local HTML file through loopback", async () => {
   expect(output).toContain("EVAL-PDF-7419")
 })
 
+test("writes full scrape output to out and returns a preview", async () => {
+  const output = await run_webfetch({ url: "fixture.html", out: "saved/page.md" }, root)
+  const file = path.join(root, "saved/page.md")
+  expect(output).toContain(`Saved `)
+  expect(output).toContain(file)
+  expect(output).toContain("Local Eval Page")
+  expect(readFileSync(file, "utf8")).toContain("EVAL-PDF-7419")
+})
+
+test("saves oversized scrape output to a temp file and returns a bounded preview", async () => {
+  const file = path.join(root, "large.html")
+  const paragraphs = Array.from({ length: 3000 }, (_, index) => `<p>Paragraph ${index}: filler text for a large page body.</p>`)
+  writeFileSync(file, `<html><body><main><h1>Large Page</h1>${paragraphs.join("")}<p>Tail NEEDLE-8613.</p></main></body></html>`)
+  const output = await run_webfetch({ url: "large.html" }, root)
+  const match = output.match(/Full output saved to (\S+?)\. Use/)
+  expect(match).not.toBeNull()
+  const saved = match[1]
+  const full = readFileSync(saved, "utf8")
+  expect(full.length).toBeGreaterThan(120_000)
+  expect(full).toContain("NEEDLE-8613")
+  expect(output.length).toBeLessThan(5_000)
+  expect(output).not.toContain("NEEDLE-8613")
+  rmSync(saved, { force: true })
+})
+
 test("maps and crawls a local site with allow_private", async () => {
   const pages = {
     "/": '<html><body><main><h1>Eval Site</h1><a href="/page1.html">One</a><a href="/page2.html">Two</a></main></body></html>',
@@ -148,8 +188,10 @@ test("maps and crawls a local site with allow_private", async () => {
   })
   try {
     const base = `http://127.0.0.1:${server.port}/`
-    const mapped = await run_webfetch({ action: "map", url: base, allow_private: true, limit: 5 }, root)
+    const mapped = await run_webfetch({ action: "map", url: base, allow_private: true, limit: 5, out: "saved/map.json" }, root)
+    expect(mapped).toContain(path.join(root, "saved/map.json"))
     expect(mapped).toContain("/page1.html")
+    expect(readFileSync(path.join(root, "saved/map.json"), "utf8")).toContain("/page1.html")
     const crawled = await run_webfetch({ action: "crawl", url: base, allow_private: true, limit: 2, out: "pages" }, root)
     expect(crawled).toContain("page1.html.md")
     expect(existsSync(path.join(root, "pages"))).toBe(true)

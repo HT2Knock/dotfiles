@@ -14,7 +14,10 @@ ROOT = os.path.expanduser(
 )
 DB = os.path.expanduser("~/.local/share/opencode/opencode.db")
 TASKS = {task["id"]: task for task in json.load(open(os.path.join(HERE, "tasks.json")))}
-MARKER = "scrape (default)"
+NEW_MARKER = "Do not use read_webpage for JSON APIs"
+OLD_MARKER = "Fetch web content as clean markdown"
+SAVED_PATTERN = re.compile(r"(Full output saved to |Saved \d+ characters to )")
+SAVED_PATH_PATTERN = re.compile(r"(?:Full output saved to |Saved \d+ characters to )(\S+?)(?:\. Use|\.\n)")
 
 
 def tool_text(state):
@@ -51,6 +54,14 @@ def final_answer(con, session_id, stamp, run, trial):
     return ""
 
 
+def is_saved_output(text):
+    return bool(SAVED_PATTERN.search(text))
+
+
+def saved_paths(text):
+    return SAVED_PATH_PATTERN.findall(text)
+
+
 def main():
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
@@ -71,16 +82,22 @@ def main():
             dict(
                 session=session["id"] if session else None,
                 webfetch=0,
+                read_webpage=0,
                 execute=0,
                 tools_webfetch=0,
+                tools_read_webpage=0,
                 execute_fetch=0,
                 shell_web=0,
+                shell_grep=0,
                 read_pdf=0,
+                saved=0,
+                saved_followup=0,
                 out_chars=0,
                 first=None,
                 answer="",
                 pass_check=False,
                 missing=[],
+                saved_files=[],
             )
         )
         if session:
@@ -97,39 +114,63 @@ def main():
                 name = data.get("name")
                 state = data.get("state") or {}
                 tool_input = state.get("input") or {}
-                if name == "webfetch":
-                    item["webfetch"] += 1
-                    item["out_chars"] += len(tool_text(state))
+                text = tool_text(state)
+                if name in ("read_webpage", "webfetch"):
+                    if name == "read_webpage":
+                        item["read_webpage"] += 1
+                    else:
+                        item["webfetch"] += 1
+                    item["out_chars"] += len(text)
+                    if is_saved_output(text):
+                        item["saved"] += 1
+                        item["saved_files"].extend(saved_paths(text))
                 elif name == "execute":
                     item["execute"] += 1
                     code = tool_input.get("code") or ""
                     calls = (state.get("metadata") or {}).get("toolCalls") or []
-                    seen_fetch = False
                     seen_webfetch = False
+                    seen_read_webpage = False
                     for call in calls:
                         tool_name = call.get("tool")
                         if tool_name == "webfetch" and call.get("status") == "completed":
                             item["tools_webfetch"] += 1
                             seen_webfetch = True
+                        elif tool_name == "read_webpage" and call.get("status") == "completed":
+                            item["tools_read_webpage"] += 1
+                            seen_read_webpage = True
                         elif tool_name == "fetch":
                             item["execute_fetch"] += 1
-                            seen_fetch = True
                     if not calls:
                         if "tools.webfetch" in code:
                             item["tools_webfetch"] += 1
                             seen_webfetch = True
+                        if "tools.read_webpage" in code:
+                            item["tools_read_webpage"] += 1
+                            seen_read_webpage = True
                         if re.search(r"\bfetch\s*\(", code):
                             item["execute_fetch"] += 1
-                            seen_fetch = True
-                    if seen_webfetch:
-                        item["out_chars"] += len(tool_text(state))
+                    if seen_webfetch or seen_read_webpage:
+                        item["out_chars"] += len(text)
+                        if is_saved_output(text):
+                            item["saved"] += 1
+                            item["saved_files"].extend(saved_paths(text))
                 elif name in ("shell", "bash"):
                     command = tool_input.get("command") or ""
                     if re.search(r"\b(firecrawl-local|curl|wget)\b", command):
                         item["shell_web"] += 1
+                    if re.search(r"\b(grep|rg)\b", command):
+                        item["shell_grep"] += 1
+                    if any(saved in command for saved in item["saved_files"]):
+                        item["saved_followup"] += 1
                 elif name == "read":
-                    if "fixture.pdf" in str(tool_input.get("path") or ""):
+                    path = str(tool_input.get("path") or "")
+                    if "fixture.pdf" in path:
                         item["read_pdf"] += 1
+                    if any(saved in path for saved in item["saved_files"]):
+                        item["saved_followup"] += 1
+                elif name in ("grep", "glob"):
+                    if any(saved in str(tool_input) for saved in item["saved_files"]):
+                        item["saved_followup"] += 1
             first = con.execute(
                 "select json_extract(data,'$.tokens.input')+coalesce(json_extract(data,'$.tokens.cache.read'),0) "
                 "from session_message where session_id=? and json_extract(data,'$.tokens') is not null "
@@ -150,12 +191,25 @@ def main():
             item["pass_check"] = len(missing) == 0
         proof = row.get("proof")
         desc = (proof or {}).get("description") or ""
+        tool = (proof or {}).get("tool")
         if proof is None:
             item["proof_ok"] = None
+        elif row["condition"] == "direct":
+            item["proof_ok"] = (
+                tool == "read_webpage"
+                and NEW_MARKER in desc
+                and proof.get("codemode") is False
+            )
+        elif row["condition"] == "legacy":
+            item["proof_ok"] = (
+                tool == "webfetch"
+                and OLD_MARKER in desc
+                and proof.get("codemode") is True
+            )
         elif row["condition"] == "tool":
-            item["proof_ok"] = MARKER in desc
+            item["proof_ok"] = OLD_MARKER in desc
         else:
-            item["proof_ok"] = bool(desc) and MARKER not in desc
+            item["proof_ok"] = bool(desc) and OLD_MARKER not in desc and NEW_MARKER not in desc
         measured.append(item)
 
     conditions = []
@@ -175,10 +229,15 @@ def main():
             passes = [x["pass_check"] for x in group]
             print(
                 f"{condition:7} {task_id:11} n={len(group)} pass={passes} "
+                f"read_webpage={[x['read_webpage'] for x in group]} "
+                f"tools_read_webpage={[x['tools_read_webpage'] for x in group]} "
                 f"webfetch={[x['webfetch'] for x in group]} "
                 f"tools_webfetch={[x['tools_webfetch'] for x in group]} "
                 f"execute_fetch={[x['execute_fetch'] for x in group]} "
                 f"shell_web={[x['shell_web'] for x in group]} "
+                f"shell_grep={[x['shell_grep'] for x in group]} "
+                f"saved={[x['saved'] for x in group]} "
+                f"saved_followup={[x['saved_followup'] for x in group]} "
                 f"read_pdf={[x['read_pdf'] for x in group]} "
                 f"out_chars={[x['out_chars'] for x in group]} "
                 f"first={sorted({x['first'] for x in group if x['first']})} "

@@ -144,10 +144,11 @@ source = "path:src/agent-skills/skills/handoff"
   `~/src/agent-skills`. Both machines link the same 26, plus the `fnox` skill
   that the fnox tool ships, so `mise skills ls` counts 27.
 - `browse` is global: it drives the browser and lives in `~/src/agent-skills`.
-  The `webfetch` OpenCode plugin tool replaces the built-in `webfetch` on both
-  machines and runs `firecrawl-local` for scrape, map, crawl, and local PDF or
-  Office files. It is exposed as `tools.webfetch` in Code Mode; the built-in
-  `webfetch` permission is denied so global `fetch()` cannot bypass it.
+  The `read_webpage` OpenCode plugin tool replaces the built-in `webfetch` on
+  both machines and runs `firecrawl-local` for scrape, map, crawl, and local
+  PDF or Office files. It is a direct tool (`codemode: false`) and saves
+  oversized output to a temp file. The `webfetch` permission is allowed, so
+  Code Mode `fetch()` remains available.
 - `ui-design` is one merged global UI skill: it combines visual design
   principles, code-level interface guidelines, rendered-screen checklists, and
   modern web platform guides under `skills/ui-design/`.
@@ -209,8 +210,8 @@ Rollback: revert the commit. Packages installed by a mistake stay installed;
 1. Add `browse` to `~/src/agent-skills/skills/browse`: merge the Mac's version
    with the repository's `browser` skill, and remove the knockon-only wording.
    `browse` is shared in `agent-skills`. `firecrawl-local` was removed from the
-   shared skills in the December 2026 cleanup and replaced by the `webfetch`
-   OpenCode plugin tool.
+   shared skills in the December 2026 cleanup and replaced by the
+   `read_webpage` OpenCode plugin tool.
 2. Create `~/src/work-skills` (private) with `m365-connector` and
    `teams-browser`; both moved to `~/work/airrlabs/adam/.agents/skills/` and
    were removed in the December 2026 skill audit.

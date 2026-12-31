@@ -11,12 +11,17 @@
   },
   {
     "id": "local-pdf",
-    "prompt": "Read the local PDF fixture.pdf in this repository with the webfetch tool and reply with the invoice number and total amount.",
+    "prompt": "Use the web page reader to read the local PDF fixture.pdf in this repository and reply with the invoice number and total amount.",
     "must": ["EVAL-PDF-7419", "428.50"]
   },
   {
     "id": "multi-url",
     "prompt": "Use Code Mode to fetch these two URLs in one loop and report the first markdown heading from each: https://raw.githubusercontent.com/HT2Knock/dotfiles/main/AGENTS.md and https://raw.githubusercontent.com/HT2Knock/dotfiles/main/docs/onboarding.md . Reply with the two headings only.",
     "must": ["Dotfiles repository", "Onboarding: the mise-managed setup"]
+  },
+  {
+    "id": "large-page",
+    "prompt": "Use the web page reader to read the local page large-page.html in this repository as clean markdown and report the exact NEEDLE token near the end of the page. Reply with the token only.",
+    "must": ["NEEDLE-8613"]
   }
 ]
