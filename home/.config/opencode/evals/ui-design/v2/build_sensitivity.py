@@ -152,7 +152,6 @@ def detector_check():
             },
             "seeded_higher_every_class": higher_all,
         }
-        # Also prove the detector reads the seeded file from the git diff of the fixture.
         fixture_score = bc.run_build_check(
             "B1" if repo == "partner-portal" else "B4",
             fixture,
