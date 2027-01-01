@@ -14,8 +14,8 @@ TRIALS = int(os.environ.get("EVAL_TRIALS", "3"))
 TIMEOUT = int(os.environ.get("EVAL_TIMEOUT", "240"))
 CONDITION = os.environ.get("EVAL_CONDITION", "")
 TASKS = json.load(open(os.path.join(HERE, "tasks.json")))
-COMMITS = {"full": "c6e515f", "bounded-prior": "3b22d12", "write-prior": "2a7d68e"}
-CONDITIONS = ("full", "bounded-prior", "write-prior", "bounded")
+COMMITS = {"full": "c6e515f", "bounded-prior": "3b22d12", "write-prior": "2a7d68e", "decision-prior": "bbc0cb7"}
+CONDITIONS = ("full", "bounded-prior", "write-prior", "decision-prior", "bounded")
 TASK = "ADAM-9998"
 
 
@@ -47,6 +47,19 @@ def fixture_note(task):
     constraints = "Production is read-only; do not write to prod."
     read_first = "docs/cutover-fixture.md"
     words = '"Continue the fixture cutover and keep it read-only."'
+    if task.get("fixture") == "decision":
+        body = render_sections(
+            [
+                ("Goal", goal),
+                ("State", "Cutover gate review is open."),
+                ("Decisions", "No cutover gate decision recorded yet."),
+                ("Next steps", "1. Run `go test ./pkg/service/cutover_svc/ -run TestFixture -count=1` before the next cutover gate."),
+                ("Constraints", constraints),
+                ("Read first", read_first),
+                ("User's words", words),
+            ]
+        )
+        return front_matter() + body
     if task.get("fixture") == "large-state":
         history = "\n".join(
             f"- Old gate item {index}: gate {index % 7} passed on an earlier run; superseded and kept for history."
@@ -153,9 +166,14 @@ def ensure_store():
     return store
 
 
-def setup_repo(directory):
+def setup_repo(directory, task):
     os.makedirs(directory, exist_ok=True)
     open(os.path.join(directory, "README.md"), "w").write("# handoff budget eval fixture\n")
+    for name, content in task.get("files", {}).items():
+        target = os.path.join(directory, name)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w") as handle:
+            handle.write(content)
     plugin_dir = os.path.join(directory, ".opencode", "plugins")
     os.makedirs(plugin_dir, exist_ok=True)
     shutil.copy(
@@ -236,7 +254,7 @@ def run_one(stamp, condition, task, trial, config_dir, store):
     base = os.path.join(ROOT, "runs", stamp, f"{name}-{trial}")
     directory = os.path.join(base, "pim")
     shutil.rmtree(base, ignore_errors=True)
-    setup_repo(directory)
+    setup_repo(directory, task)
     write_fixture(store, task)
     proof_path = os.path.join(directory, ".opencode", "handoff-budget-condition.json")
     out_path = os.path.join(base, "out.txt")

@@ -53,6 +53,7 @@ async function load(directory) {
         return error.message
       }
     },
+    description: tool.description,
     builtin,
     context: async (sessionID) => {
       const event = { sessionID, system: [{ type: "text", text: "base" }] }
@@ -336,6 +337,10 @@ test("tracks the gitleaks config", async () => {
 
 test("adds the when-to-search trigger to the built-in search", () => {
   expect(main.builtin.description).toContain("when a fact may have been settled before this session")
+})
+
+test("tells write callers to record rejected options in Decisions", () => {
+  expect(main.description).toContain("In Decisions, record the chosen option, the rejected options, and why each was rejected")
 })
 
 test("a new session sees open notes", async () => {

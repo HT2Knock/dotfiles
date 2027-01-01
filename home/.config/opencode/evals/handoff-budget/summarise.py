@@ -156,7 +156,7 @@ def main():
                 for need in task["must"]
                 if need.lower() not in answer.lower()
             ]
-            if task.get("note_must") or task.get("max_section_chars"):
+            if task.get("note_must") or task.get("max_section_chars") or task.get("section_must"):
                 note_path = os.path.join(
                     ROOT, "runs", row["stamp"], f"{row['run']}-{row['trial']}", "final-note.md"
                 )
@@ -167,6 +167,14 @@ def main():
                     for need in task.get("note_must", []):
                         if need.lower() not in content.lower():
                             missing.append(f"note:{need}")
+                    for section_name, needs in task.get("section_must", {}).items():
+                        text = sections.get(section_name)
+                        if text is None:
+                            missing.append(f"section:{section_name}")
+                            continue
+                        for need in needs:
+                            if need.lower() not in text.lower():
+                                missing.append(f"{section_name}:{need}")
                     for name, limit in task.get("max_section_chars", {}).items():
                         text = sections.get(name)
                         if text is None:
@@ -189,7 +197,7 @@ def main():
     for item in measured:
         if item["condition"] not in conditions:
             conditions.append(item["condition"])
-    for condition in ("full", "bounded-prior", "write-prior", "bounded"):
+    for condition in ("full", "bounded-prior", "write-prior", "decision-prior", "bounded"):
         if condition not in conditions:
             continue
         for task_id in TASKS:
@@ -233,7 +241,7 @@ def main():
             summary.setdefault(item["condition"], []).append(item)
         if len(summary) >= 2:
             parts = []
-            for condition in ("full", "bounded-prior", "write-prior", "bounded"):
+            for condition in ("full", "bounded-prior", "write-prior", "decision-prior", "bounded"):
                 group = summary.get(condition)
                 if not group:
                     continue

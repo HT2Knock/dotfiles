@@ -8,9 +8,12 @@ Paired evals of the bounded `handoff read` and `handoff write` work:
   bounded view in document order.
 - `write-prior`: the `handoff.js` from commit `2a7d68e`, which has priority
   sections but no large-section write warning.
+- `decision-prior`: the `handoff.js` from commit `bbc0cb7`, which has the write
+  warning but no guidance to record rejected options in `Decisions`.
 - `bounded`: the current `handoff.js`, which returns a bounded view by default,
   accepts `section`, `offset`, `limit`, and `full`, gives priority sections
-  budget before long non-priority sections, and warns on large write sections.
+  budget before long non-priority sections, warns on large write sections, and
+  tells write callers to record rejected options in `Decisions`.
 
 The runner builds a temporary `OPENCODE_CONFIG_DIR` for each condition under
 `EVAL_ROOT/runs/<stamp>/config-<condition>`. The live config does not change
@@ -19,7 +22,8 @@ writes a long open note for task `ADAM-9998`. The default note has the same
 section shape as `pim/ADAM-1398.md`: a 39k `State` section and short
 continuation sections. The `priority` fixture has competing long `State`,
 `Decisions`, and `Next steps` sections. The `large-state` fixture has a 10k
-`State` section with superseded history lines.
+`State` section with superseded history lines. The `decision` fixture has an
+empty decision and a small `plan.md` file with two gate options.
 
 ## Run it
 
@@ -32,6 +36,8 @@ EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded
 EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded
 EVAL_ROOT=~/.cache/opencode-handoff-write-eval EVAL_TRIALS=3 EVAL_TASKS=write-warning ./run.sh write-prior
 EVAL_ROOT=~/.cache/opencode-handoff-write-eval EVAL_TRIALS=3 EVAL_TASKS=write-warning ./run.sh bounded
+EVAL_ROOT=~/.cache/opencode-handoff-decision-eval EVAL_TRIALS=3 EVAL_TASKS=write-decision ./run.sh decision-prior
+EVAL_ROOT=~/.cache/opencode-handoff-decision-eval EVAL_TRIALS=3 EVAL_TASKS=write-decision ./run.sh bounded
 ```
 
 The runner appends rows to `$EVAL_ROOT/results.jsonl` (default
@@ -39,8 +45,8 @@ The runner appends rows to `$EVAL_ROOT/results.jsonl` (default
 `EVAL_ROOT` when comparing them. The condition probe is a project plugin copied
 into each fixture. It records the handoff tool description and input names in
 `handoff-budget-condition.json`. `full` must not show the bounded description
-and `section` input. `bounded`, `bounded-prior`, and `write-prior` must show
-both.
+and `section` input. `bounded`, `bounded-prior`, `write-prior`, and
+`decision-prior` must show both.
 
 ## Tasks
 
@@ -50,6 +56,7 @@ both.
 | `continue-deep` | default | Read the note and reply with the command from `Next steps` and the tail marker near the end of `State` | `go test ./pkg/service/cutover_svc/`, `STATE-TAIL-7419` |
 | `continue-priority` | priority | Read the note and reply with the tail command from `Next steps` and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/ -run TestPriority -count=1`, `D-7419` |
 | `write-warning` | large-state | Add to `Decisions` that gate `D-7419` passed and the next gate is hold | Final answer has `D-7419`; final note has `D-7419` and `hold`; final `State` is at most 6,000 chars |
+| `write-decision` | decision | Record the cutover gate choice from `plan.md` in `Decisions` | Final `Decisions` has `Option A`, `Option B`, and `prod` |
 
 Each task runs in a fresh git repository on a branch with task `ADAM-9998` and
 its own condition probe. The model is `opencode-go/deepseek-v4.1-flash`; each
@@ -135,3 +142,20 @@ final `State` check failed. Every `bounded` trial received one warning, made a
 second write, shortened `State` below 6,000 chars, and passed every check.
 
 Raw rows: `~/.cache/opencode-handoff-write-eval/results.jsonl`.
+
+## Result: rejected options in Decisions (2027-01-01)
+
+Model: `opencode-go/deepseek-v4.1-flash`. OpenCode `v2.6.7`. Three trials per
+condition on `write-decision`. Every row passed the condition probe.
+
+| Task | Condition | pass | reads | followups | full_reads | read_chars | writes | warnings | secs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `write-decision` | `decision-prior` | 0/3 | 2, 1, 2 | 0, 0, 1 | 0, 0, 0 | 2078, 872, 1151 | 1, 1, 1 | 0, 0, 0 | 15, 9, 10 |
+| `write-decision` | `bounded` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 872, 872, 872 | 1, 1, 1 | 0, 0, 0 | 12, 7, 8 |
+
+Decision: adopt the rejected-options guidance. On `write-decision`,
+`decision-prior` wrote only the chosen Option B in every trial and omitted the
+rejected Option A and its prod-write reason. Every `bounded` trial recorded the
+chosen option, the rejected option, and its reason.
+
+Raw rows: `~/.cache/opencode-handoff-decision-eval/results.jsonl`.
