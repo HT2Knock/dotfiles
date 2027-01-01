@@ -15,6 +15,7 @@ const CONTEXT_SESSIONS = 500
 const MAX_READ_CHARS = 200_000
 const READ_BUDGET_CHARS = 24_000
 const READ_MARKER_RESERVE = 2_000
+const PRIORITY_SECTIONS = ["Goal", "Next steps", "Constraints", "User's words"]
 const MAX_SESSIONS = 20
 const TASK_PATTERN = /(?!UTF-|ISO-|RFC-|IEEE-|ANSI-)[A-Z]{2,}-\d+/
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -609,11 +610,18 @@ function presentSlice(input, file, content, project, task) {
   return `${header}\n[note body chars ${offset}-${end} of ${source.length}]\n\n${source.slice(offset, end)}${more}`
 }
 
-function allocateBody(lengths, budget) {
+function isPrioritySection(name) {
+  if (!name) return false
+  const normalized = normalizeHeading(name)
+  return PRIORITY_SECTIONS.some((heading) => normalized.startsWith(normalizeHeading(heading)))
+}
+
+function allocateTier(indices, lengths, budget) {
   const kept = new Array(lengths.length).fill(0)
   const deferred = []
   let remaining = budget
-  for (const [index, length] of lengths.entries()) {
+  for (const index of indices) {
+    const length = lengths[index]
     if (length <= remaining) {
       kept[index] = length
       remaining -= length
@@ -626,7 +634,20 @@ function allocateBody(lengths, budget) {
     kept[index] = Math.max(0, Math.min(lengths[index], share))
     remaining -= kept[index]
   }
-  return kept
+  return { kept, remaining }
+}
+
+function allocateBody(items, budget) {
+  const lengths = items.map((item) => item.chunk.length)
+  const priority = []
+  const others = []
+  for (const [index, item] of items.entries()) {
+    if (isPrioritySection(item.section.name)) priority.push(index)
+    else others.push(index)
+  }
+  const first = allocateTier(priority, lengths, budget)
+  const second = allocateTier(others, lengths, first.remaining)
+  return first.kept.map((length, index) => length + second.kept[index])
 }
 
 function presentBounded(file, content, project, task) {
@@ -641,7 +662,7 @@ function presentBounded(file, content, project, task) {
   }))
   const header = `${headerLine(file, project)}\n${front}\n`
   const budget = Math.max(0, READ_BUDGET_CHARS - header.length - READ_MARKER_RESERVE)
-  const kept = allocateBody(items.map((item) => item.chunk.length), budget)
+  const kept = allocateBody(items, budget)
   const trimmed = []
   const parts = []
   for (const [index, item] of items.entries()) {

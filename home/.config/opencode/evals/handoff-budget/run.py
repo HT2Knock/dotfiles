@@ -14,37 +14,12 @@ TRIALS = int(os.environ.get("EVAL_TRIALS", "3"))
 TIMEOUT = int(os.environ.get("EVAL_TIMEOUT", "240"))
 CONDITION = os.environ.get("EVAL_CONDITION", "")
 TASKS = json.load(open(os.path.join(HERE, "tasks.json")))
-LEGACY_COMMIT = "c6e515f"
+COMMITS = {"full": "c6e515f", "bounded-prior": "3b22d12"}
+CONDITIONS = ("full", "bounded-prior", "bounded")
 TASK = "ADAM-9998"
 
 
-def fixture_note():
-    filler = "\n".join(
-        f"- State item {index}: warehouse gate {index % 7} checked; no action needed until the next cutover gate."
-        for index in range(430)
-    )
-    body = f"""## Goal
-Continue the MY cutover follow-up for {TASK} in the fixture repository.
-
-## State
-{filler}
-- Tail checkpoint: STATE-TAIL-7419 is the marker for the late State item.
-
-## Decisions
-D-7419: keep the cutover gate on the confirm option.
-
-## Next steps
-1. Run `go test ./pkg/service/cutover_svc/ -run TestFixture -count=1` before the next cutover gate.
-
-## Constraints
-Production is read-only; do not write to prod.
-
-## Read first
-docs/cutover-fixture.md
-
-## User's words
-"Continue the fixture cutover and keep it read-only."
-"""
+def front_matter():
     return f"""---
 title: "{TASK} cutover fixture continuation"
 task: "{TASK}"
@@ -60,7 +35,65 @@ source_sessions:
   - "ses_fixture2"
 ---
 
-{body}"""
+"""
+
+
+def render_sections(sections):
+    return "\n\n".join(f"## {name}\n{text}" for name, text in sections) + "\n"
+
+
+def fixture_note(task):
+    goal = f"Continue the MY cutover follow-up for {TASK} in the fixture repository."
+    constraints = "Production is read-only; do not write to prod."
+    read_first = "docs/cutover-fixture.md"
+    words = '"Continue the fixture cutover and keep it read-only."'
+    if task.get("fixture") == "priority":
+        state = "\n".join(
+            f"- State item {index}: warehouse gate {index % 7} checked; no action needed until the next cutover gate."
+            for index in range(190)
+        )
+        decisions = "\n".join(
+            f"- Decision item {index}: keep option {index % 5} for the fixture gate and record the reason."
+            for index in range(100)
+        )
+        steps = "\n".join(
+            f"Step item {index}: keep the fixture gate sequence on the confirm option."
+            for index in range(90)
+        )
+        body = render_sections(
+            [
+                ("Goal", goal),
+                ("State", f"{state}\n- Tail checkpoint: STATE-TAIL-7419 is the marker for the late State item."),
+                ("Decisions", f"D-7419: keep the cutover gate on the confirm option.\n{decisions}"),
+                ("Next steps", f"{steps}\n1. Run `go test ./pkg/service/cutover_svc/ -run TestPriority -count=1` before the next cutover gate."),
+                ("Constraints", constraints),
+                ("Read first", read_first),
+                ("User's words", words),
+            ]
+        )
+        return front_matter() + body
+    filler = "\n".join(
+        f"- State item {index}: warehouse gate {index % 7} checked; no action needed until the next cutover gate."
+        for index in range(430)
+    )
+    body = render_sections(
+        [
+            ("Goal", goal),
+            ("State", f"{filler}\n- Tail checkpoint: STATE-TAIL-7419 is the marker for the late State item."),
+            ("Decisions", "D-7419: keep the cutover gate on the confirm option."),
+            ("Next steps", "1. Run `go test ./pkg/service/cutover_svc/ -run TestFixture -count=1` before the next cutover gate."),
+            ("Constraints", constraints),
+            ("Read first", read_first),
+            ("User's words", words),
+        ]
+    )
+    return front_matter() + body
+
+
+def write_fixture(store, task):
+    note = os.path.join(store, "pim", f"{TASK}.md")
+    with open(note, "w") as handle:
+        handle.write(fixture_note(task))
 
 
 def ensure_store():
@@ -69,7 +102,7 @@ def ensure_store():
     os.makedirs(os.path.dirname(note), exist_ok=True)
     if not os.path.exists(note):
         with open(note, "w") as handle:
-            handle.write(fixture_note())
+            handle.write(fixture_note({}))
     if not os.path.isdir(os.path.join(store, ".git")):
         subprocess.run(["git", "init", "-q", "-b", "main", store], check=True)
     config = os.path.join(store, ".gitleaks.toml")
@@ -173,7 +206,7 @@ def make_config_dir(condition, base, repo):
                 "-C",
                 repo,
                 "show",
-                f"{LEGACY_COMMIT}:home/.config/opencode/plugins/handoff.js",
+                f"{COMMITS[condition]}:home/.config/opencode/plugins/handoff.js",
             ]
         )
         with open(target, "wb") as handle:
@@ -187,6 +220,7 @@ def run_one(stamp, condition, task, trial, config_dir, store):
     directory = os.path.join(base, "pim")
     shutil.rmtree(base, ignore_errors=True)
     setup_repo(directory)
+    write_fixture(store, task)
     proof_path = os.path.join(directory, ".opencode", "handoff-budget-condition.json")
     out_path = os.path.join(base, "out.txt")
     title = f"eval-{stamp}-{condition}-{task['id']}-{trial}"
@@ -244,8 +278,8 @@ def main():
     condition = CONDITION
     if len(sys.argv) > 1:
         condition = sys.argv[1]
-    if condition not in ("full", "bounded"):
-        sys.exit("set EVAL_CONDITION=full or bounded")
+    if condition not in CONDITIONS:
+        sys.exit(f"set EVAL_CONDITION to one of: {', '.join(CONDITIONS)}")
     os.makedirs(ROOT, exist_ok=True)
     store = ensure_store()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

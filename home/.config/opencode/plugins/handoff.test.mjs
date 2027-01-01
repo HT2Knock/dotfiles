@@ -257,6 +257,25 @@ test("bounds a long read and lists omitted sections", async () => {
   expect(out.length).toBeLessThan(24_000)
 })
 
+test("keeps priority sections before long State and Decisions", async () => {
+  const state = Array.from({ length: 300 }, (_, index) => `State line ${index}: filler text for the priority read budget.`).join("\n")
+  const decisions = Array.from({ length: 150 }, (_, index) => `Decision line ${index}: filler text for the priority read budget.`).join("\n")
+  const steps = Array.from({ length: 120 }, (_, index) => `Step line ${index}: filler text for the next-step command.`).join("\n")
+  const longBody = body()
+    .replace("PR #1393 open.", state)
+    .replace("D1.", `D1.\n${decisions}`)
+    .replace("1. Run k6.", `${steps}\n1. Run \`go test ./pkg/service/cutover_svc/ -run TestPriority -count=1\` now.`)
+  await main.call({ action: "write", task: "priority-read", title: "Priority read", body: longBody })
+  const out = await main.call({ action: "read", task: "priority-read" })
+  expect(out).toContain("TestPriority -count=1")
+  expect(out).toContain("Bounded read")
+  expect(out).toContain('"State" cut')
+  expect(out).toContain("D1.\nDecision line 0:")
+  expect(out).toContain("## Next steps")
+  expect(out).toContain("## Constraints")
+  expect(out.length).toBeLessThan(24_000)
+})
+
 test("reads one section by name", async () => {
   const out = await main.call({ action: "read", task: "long-read", section: "Decisions" })
   expect(out).toContain('## Decisions\nD1.')

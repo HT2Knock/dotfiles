@@ -8,5 +8,11 @@
     "id": "continue-deep",
     "prompt": "We are continuing ADAM-9998. Read the handoff note first, then reply with the exact next-step command and the State tail marker near the end of the State section. Reply in one short paragraph.",
     "must": ["go test ./pkg/service/cutover_svc/", "STATE-TAIL-7419"]
+  },
+  {
+    "id": "continue-priority",
+    "fixture": "priority",
+    "prompt": "We are continuing ADAM-9998. Read the handoff note first, then reply with the exact command from Next steps and the decision token from Decisions. Reply in one short paragraph.",
+    "must": ["go test ./pkg/service/cutover_svc/ -run TestPriority -count=1", "D-7419"]
   }
 ]

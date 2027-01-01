@@ -1,17 +1,22 @@
 # Handoff read budget eval
 
-A paired eval of the bounded `handoff read` change:
+Paired evals of the bounded `handoff read` work:
 
 - `full`: the `handoff.js` from commit `c6e515f`, which returns the whole note
   up to 200,000 characters.
-- `bounded`: the current `handoff.js`, which returns a bounded view by default
-  and accepts `section`, `offset`, `limit`, and `full`.
+- `bounded-prior`: the `handoff.js` from commit `3b22d12`, which returns a
+  bounded view in document order.
+- `bounded`: the current `handoff.js`, which returns a bounded view by default,
+  accepts `section`, `offset`, `limit`, and `full`, and gives priority sections
+  budget before long non-priority sections.
 
 The runner builds a temporary `OPENCODE_CONFIG_DIR` for each condition under
 `EVAL_ROOT/runs/<stamp>/config-<condition>`. The live config does not change
 while the eval runs. It uses a separate `HANDOFF_STORE` under `EVAL_ROOT` and
-writes a long open note for task `ADAM-9998` with the same section shape as
-`pim/ADAM-1398.md`: a 39k `State` section and short continuation sections.
+writes a long open note for task `ADAM-9998`. The default note has the same
+section shape as `pim/ADAM-1398.md`: a 39k `State` section and short
+continuation sections. The `priority` fixture has competing long `State`,
+`Decisions`, and `Next steps` sections.
 
 ## Run it
 
@@ -20,20 +25,24 @@ cd ~/.config/opencode/evals/handoff-budget
 EVAL_TRIALS=3 ./run.sh full
 EVAL_TRIALS=3 ./run.sh bounded
 EVAL_TRIALS=1 EVAL_TASKS=continue-summary ./run.sh bounded
+EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded-prior
+EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded
 ```
 
-The runner appends rows to `~/.cache/opencode-handoff-budget-eval/results.jsonl`,
-so run both conditions under one `EVAL_ROOT` when comparing them. The condition
-probe is a project plugin copied into each fixture. It records the handoff tool
-description and input names in `handoff-budget-condition.json`. `full` must not
-show the bounded description and `section` input. `bounded` must show both.
+The runner appends rows to `$EVAL_ROOT/results.jsonl` (default
+`~/.cache/opencode-handoff-budget-eval`), so run paired conditions under one
+`EVAL_ROOT` when comparing them. The condition probe is a project plugin copied
+into each fixture. It records the handoff tool description and input names in
+`handoff-budget-condition.json`. `full` must not show the bounded description
+and `section` input. `bounded` and `bounded-prior` must show both.
 
 ## Tasks
 
-| Task | Prompt | Deterministic check |
-| --- | --- | --- |
-| `continue-summary` | Read the note and reply with the command from `Next steps`, the constraint from `Constraints`, and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/`, `Production is read-only`, `D-7419` |
-| `continue-deep` | Read the note and reply with the command from `Next steps` and the tail marker near the end of `State` | `go test ./pkg/service/cutover_svc/`, `STATE-TAIL-7419` |
+| Task | Fixture | Prompt | Deterministic check |
+| --- | --- | --- | --- |
+| `continue-summary` | default | Read the note and reply with the command from `Next steps`, the constraint from `Constraints`, and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/`, `Production is read-only`, `D-7419` |
+| `continue-deep` | default | Read the note and reply with the command from `Next steps` and the tail marker near the end of `State` | `go test ./pkg/service/cutover_svc/`, `STATE-TAIL-7419` |
+| `continue-priority` | priority | Read the note and reply with the tail command from `Next steps` and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/ -run TestPriority -count=1`, `D-7419` |
 
 Each task runs in a fresh git repository on a branch with task `ADAM-9998` and
 its own condition probe. The model is `opencode-go/deepseek-v4.1-flash`; each
@@ -51,10 +60,10 @@ per task per condition.
 - `first`: first-request input plus cache-read token count.
 - `secs`, `rc`, and the condition probe result.
 
-The eval is a pilot for two continuation tasks on one long note. Report raw
-counts per task, not an average over all tasks.
+The eval is a pilot for continuation tasks on long notes. Report raw counts
+per task, not an average over all tasks.
 
-## Result: 2027-01-01
+## Result: bounded read (2027-01-01)
 
 Model: `opencode-go/deepseek-v4.1-flash`. OpenCode `v2.6.7`. Three trials per
 task per condition. Every row passed the condition probe.
@@ -76,3 +85,26 @@ read the rest of `State` from the cut offset, for 40,106 characters total. Full
 reads stay available through `full: true` or a section/offset call.
 
 Raw rows: `~/.cache/opencode-handoff-budget-eval/results.jsonl`.
+
+## Result: section priority (2027-01-01)
+
+Model: `opencode-go/deepseek-v4.1-flash`. OpenCode `v2.6.7`. Three trials per
+task per condition. Every row passed the condition probe.
+
+| Task | Condition | pass | reads | followups | full_reads | read_chars | bounded_outputs | secs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `continue-summary` | `bounded-prior` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 22438, 22438, 22438 | 1, 1, 1 | 6, 4, 5 |
+| `continue-summary` | `bounded` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 22438, 22438, 22438 | 1, 1, 1 | 8, 5, 5 |
+| `continue-deep` | `bounded-prior` | 3/3 | 2, 2, 2 | 1, 1, 1 | 0, 0, 0 | 40110, 40110, 40110 | 1, 1, 1 | 8, 11, 7 |
+| `continue-deep` | `bounded` | 3/3 | 2, 1, 2 | 1, 0, 1 | 0, 1, 0 | 24257, 39521, 26257 | 1, 0, 1 | 11, 5, 14 |
+| `continue-priority` | `bounded-prior` | 3/3 | 2, 3, 3 | 0, 2, 2 | 1, 0, 0 | 54464, 32781, 32781 | 1, 1, 1 | 7, 8, 8 |
+| `continue-priority` | `bounded` | 3/3 | 1, 1, 1 | 0, 0, 0 | 0, 0, 0 | 22435, 22435, 22435 | 1, 1, 1 | 7, 8, 7 |
+
+Decision: adopt the section priority. On `continue-priority`, every
+`bounded-prior` trial had to recover the cut `Next steps` command with a
+follow-up read, and one trial used a full read. Every `bounded` trial answered
+from one bounded read with no follow-up and 22,435 characters. `continue-summary`
+did not change. `continue-deep` still passes; one trial used `full: true`
+directly and the other two stayed bounded.
+
+Raw rows: `~/.cache/opencode-handoff-priority-eval/results.jsonl`.

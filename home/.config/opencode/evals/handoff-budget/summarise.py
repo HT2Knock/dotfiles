@@ -130,17 +130,17 @@ def main():
         desc = proof.get("description") or ""
         inputs = set(proof.get("inputs") or [])
         has_new_inputs = {"section", "offset", "limit", "full"} <= inputs
-        if row["condition"] == "bounded":
-            item["proof_ok"] = BOUNDED_MARKER in desc and has_new_inputs
-        else:
+        if row["condition"] == "full":
             item["proof_ok"] = bool(desc) and BOUNDED_MARKER not in desc and "section" not in inputs
+        else:
+            item["proof_ok"] = BOUNDED_MARKER in desc and has_new_inputs
         measured.append(item)
 
     conditions = []
     for item in measured:
         if item["condition"] not in conditions:
             conditions.append(item["condition"])
-    for condition in ("full", "bounded"):
+    for condition in ("full", "bounded-prior", "bounded"):
         if condition not in conditions:
             continue
         for task_id in TASKS:
@@ -149,7 +149,7 @@ def main():
                 continue
             group.sort(key=lambda x: x["trial"])
             print(
-                f"{condition:8} {task_id:16} n={len(group)} "
+                f"{condition:14} {task_id:18} n={len(group)} "
                 f"pass={[x['pass_check'] for x in group]} "
                 f"reads={[x['read_calls'] for x in group]} "
                 f"followups={[x['followup_reads'] for x in group]} "
@@ -166,10 +166,10 @@ def main():
                     print(f"{'':9} trial {item['trial']} missing={item['missing']} answer={item['answer'][:220]!r}")
             if any(x["proof_ok"] is not True for x in group):
                 print(f"{'':9} WARNING: condition proof failed for {condition}/{task_id}")
-            if condition == "bounded":
-                bad = [x for x in group if x["bounded_outputs"] == 0 and x["full_reads"] == 0]
-            else:
+            if condition == "full":
                 bad = [x for x in group if x["bounded_outputs"] > 0]
+            else:
+                bad = [x for x in group if x["bounded_outputs"] == 0 and x["full_reads"] == 0]
             if bad:
                 print(f"{'':9} WARNING: bounded output marker missing or unexpected for {condition}/{task_id}")
     for task_id in TASKS:
@@ -180,7 +180,7 @@ def main():
             summary.setdefault(item["condition"], []).append(item)
         if len(summary) >= 2:
             parts = []
-            for condition in ("full", "bounded"):
+            for condition in ("full", "bounded-prior", "bounded"):
                 group = summary.get(condition)
                 if not group:
                     continue
@@ -190,7 +190,7 @@ def main():
                     f"{condition}: pass {passes}/{len(group)} "
                     f"median_read_chars={statistics.median(chars) if chars else 0}"
                 )
-            print(f"summary {task_id:16} " + " | ".join(parts))
+            print(f"summary {task_id:18} " + " | ".join(parts))
 
 
 if __name__ == "__main__":
