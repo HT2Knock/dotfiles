@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
@@ -333,6 +333,32 @@ test("a short note still reads in full by default", async () => {
 
 test("tracks the gitleaks config", async () => {
   expect(storeGit("ls-files", ".gitleaks.toml").trim()).toBe(".gitleaks.toml")
+})
+
+test("sets up a fresh store when two plugin setups start at once", async () => {
+  const fresh = path.join(root, "fresh-concurrent-store")
+  const helper = path.join(root, "fresh-setup.mjs")
+  const pluginPath = path.join(import.meta.dir, "handoff.js")
+  writeFileSync(
+    helper,
+    `import plugin from ${JSON.stringify(pluginPath)}
+const ctx = {
+  location: { directory: process.cwd() },
+  tool: { transform: async (add) => add({ add() {}, list: () => [], update() {} }) },
+  session: { hook: async () => {} },
+}
+await plugin.setup(ctx)
+`,
+  )
+  const env = { ...process.env, HANDOFF_STORE: fresh }
+  const runs = [1, 2].map(() => Bun.spawn(["bun", helper], { cwd: repo, env, stdout: "pipe", stderr: "pipe" }))
+  const codes = await Promise.all(runs.map((child) => child.exited))
+  const errors = await Promise.all(runs.map((child) => new Response(child.stderr).text()))
+  expect(errors.join("").trim()).toBe("")
+  expect(codes).toEqual([0, 0])
+  expect(existsSync(path.join(fresh, ".gitleaks.toml"))).toBe(true)
+  expect(execFileSync("git", ["-C", fresh, "ls-files", ".gitleaks.toml"]).toString().trim()).toBe(".gitleaks.toml")
+  expect(execFileSync("git", ["-C", fresh, "log", "--format=%s"]).toString()).toContain("init: gitleaks config")
 })
 
 test("adds the when-to-search trigger to the built-in search", () => {
