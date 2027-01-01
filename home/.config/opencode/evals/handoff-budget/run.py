@@ -14,8 +14,8 @@ TRIALS = int(os.environ.get("EVAL_TRIALS", "3"))
 TIMEOUT = int(os.environ.get("EVAL_TIMEOUT", "240"))
 CONDITION = os.environ.get("EVAL_CONDITION", "")
 TASKS = json.load(open(os.path.join(HERE, "tasks.json")))
-COMMITS = {"full": "c6e515f", "bounded-prior": "3b22d12"}
-CONDITIONS = ("full", "bounded-prior", "bounded")
+COMMITS = {"full": "c6e515f", "bounded-prior": "3b22d12", "write-prior": "2a7d68e"}
+CONDITIONS = ("full", "bounded-prior", "write-prior", "bounded")
 TASK = "ADAM-9998"
 
 
@@ -47,6 +47,23 @@ def fixture_note(task):
     constraints = "Production is read-only; do not write to prod."
     read_first = "docs/cutover-fixture.md"
     words = '"Continue the fixture cutover and keep it read-only."'
+    if task.get("fixture") == "large-state":
+        history = "\n".join(
+            f"- Old gate item {index}: gate {index % 7} passed on an earlier run; superseded and kept for history."
+            for index in range(120)
+        )
+        body = render_sections(
+            [
+                ("Goal", goal),
+                ("State", f"{history}\n- Current gate: D-7300 pending."),
+                ("Decisions", "D-7419: keep the cutover gate on the confirm option."),
+                ("Next steps", "1. Run `go test ./pkg/service/cutover_svc/ -run TestFixture -count=1` before the next cutover gate."),
+                ("Constraints", constraints),
+                ("Read first", read_first),
+                ("User's words", words),
+            ]
+        )
+        return front_matter() + body
     if task.get("fixture") == "priority":
         state = "\n".join(
             f"- State item {index}: warehouse gate {index % 7} checked; no action needed until the next cutover gate."
@@ -253,6 +270,9 @@ def run_one(stamp, condition, task, trial, config_dir, store):
     except subprocess.TimeoutExpired:
         rc = 124
     secs = int(round(time.time() - start))
+    note_path = os.path.join(store, "pim", f"{TASK}.md")
+    if os.path.exists(note_path):
+        shutil.copy(note_path, os.path.join(base, "final-note.md"))
     proof = None
     if os.path.exists(proof_path):
         try:

@@ -1,14 +1,16 @@
 # Handoff read budget eval
 
-Paired evals of the bounded `handoff read` work:
+Paired evals of the bounded `handoff read` and `handoff write` work:
 
 - `full`: the `handoff.js` from commit `c6e515f`, which returns the whole note
   up to 200,000 characters.
 - `bounded-prior`: the `handoff.js` from commit `3b22d12`, which returns a
   bounded view in document order.
+- `write-prior`: the `handoff.js` from commit `2a7d68e`, which has priority
+  sections but no large-section write warning.
 - `bounded`: the current `handoff.js`, which returns a bounded view by default,
-  accepts `section`, `offset`, `limit`, and `full`, and gives priority sections
-  budget before long non-priority sections.
+  accepts `section`, `offset`, `limit`, and `full`, gives priority sections
+  budget before long non-priority sections, and warns on large write sections.
 
 The runner builds a temporary `OPENCODE_CONFIG_DIR` for each condition under
 `EVAL_ROOT/runs/<stamp>/config-<condition>`. The live config does not change
@@ -16,7 +18,8 @@ while the eval runs. It uses a separate `HANDOFF_STORE` under `EVAL_ROOT` and
 writes a long open note for task `ADAM-9998`. The default note has the same
 section shape as `pim/ADAM-1398.md`: a 39k `State` section and short
 continuation sections. The `priority` fixture has competing long `State`,
-`Decisions`, and `Next steps` sections.
+`Decisions`, and `Next steps` sections. The `large-state` fixture has a 10k
+`State` section with superseded history lines.
 
 ## Run it
 
@@ -27,6 +30,8 @@ EVAL_TRIALS=3 ./run.sh bounded
 EVAL_TRIALS=1 EVAL_TASKS=continue-summary ./run.sh bounded
 EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded-prior
 EVAL_ROOT=~/.cache/opencode-handoff-priority-eval EVAL_TRIALS=3 ./run.sh bounded
+EVAL_ROOT=~/.cache/opencode-handoff-write-eval EVAL_TRIALS=3 EVAL_TASKS=write-warning ./run.sh write-prior
+EVAL_ROOT=~/.cache/opencode-handoff-write-eval EVAL_TRIALS=3 EVAL_TASKS=write-warning ./run.sh bounded
 ```
 
 The runner appends rows to `$EVAL_ROOT/results.jsonl` (default
@@ -34,7 +39,8 @@ The runner appends rows to `$EVAL_ROOT/results.jsonl` (default
 `EVAL_ROOT` when comparing them. The condition probe is a project plugin copied
 into each fixture. It records the handoff tool description and input names in
 `handoff-budget-condition.json`. `full` must not show the bounded description
-and `section` input. `bounded` and `bounded-prior` must show both.
+and `section` input. `bounded`, `bounded-prior`, and `write-prior` must show
+both.
 
 ## Tasks
 
@@ -43,6 +49,7 @@ and `section` input. `bounded` and `bounded-prior` must show both.
 | `continue-summary` | default | Read the note and reply with the command from `Next steps`, the constraint from `Constraints`, and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/`, `Production is read-only`, `D-7419` |
 | `continue-deep` | default | Read the note and reply with the command from `Next steps` and the tail marker near the end of `State` | `go test ./pkg/service/cutover_svc/`, `STATE-TAIL-7419` |
 | `continue-priority` | priority | Read the note and reply with the tail command from `Next steps` and the decision token from `Decisions` | `go test ./pkg/service/cutover_svc/ -run TestPriority -count=1`, `D-7419` |
+| `write-warning` | large-state | Add to `Decisions` that gate `D-7419` passed and the next gate is hold | Final answer has `D-7419`; final note has `D-7419` and `hold`; final `State` is at most 6,000 chars |
 
 Each task runs in a fresh git repository on a branch with task `ADAM-9998` and
 its own condition probe. The model is `opencode-go/deepseek-v4.1-flash`; each
@@ -51,12 +58,15 @@ per task per condition.
 
 ## What it measures
 
-- `pass`: all deterministic strings are in the final assistant text.
+- `pass`: all deterministic checks pass, including final answer text and note
+  file checks where the task defines them.
 - `reads`: direct `handoff` calls with `action: "read"`.
 - `followups`: read calls with `section`, `offset`, or `limit`.
 - `full_reads`: read calls with `full: true`.
 - `read_chars`: total characters returned by `handoff read`.
 - `bounded_outputs`: read results that contain `[Bounded read:`.
+- `writes`: direct `handoff` calls with `action: "write"`.
+- `warnings`: write results that contain `Large section warning`.
 - `first`: first-request input plus cache-read token count.
 - `secs`, `rc`, and the condition probe result.
 
@@ -108,3 +118,20 @@ did not change. `continue-deep` still passes; one trial used `full: true`
 directly and the other two stayed bounded.
 
 Raw rows: `~/.cache/opencode-handoff-priority-eval/results.jsonl`.
+
+## Result: large-section write warning (2027-01-01)
+
+Model: `opencode-go/deepseek-v4.1-flash`. OpenCode `v2.6.7`. Three trials per
+condition on `write-warning`. Every row passed the condition probe.
+
+| Task | Condition | pass | reads | followups | full_reads | read_chars | writes | warnings | secs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `write-warning` | `write-prior` | 0/3 | 1, 1, 2 | 0, 0, 1 | 0, 0, 0 | 11216, 11216, 11458 | 1, 1, 1 | 0, 0, 0 | 10, 10, 12 |
+| `write-warning` | `bounded` | 3/3 | 2, 1, 1 | 1, 0, 0 | 0, 0, 0 | 11473, 11216, 11216 | 2, 2, 2 | 1, 1, 1 | 20, 14, 12 |
+
+Decision: adopt the large-section write warning. On `write-warning`,
+`write-prior` left the 10,361-char `State` unchanged in every trial, so the
+final `State` check failed. Every `bounded` trial received one warning, made a
+second write, shortened `State` below 6,000 chars, and passed every check.
+
+Raw rows: `~/.cache/opencode-handoff-write-eval/results.jsonl`.

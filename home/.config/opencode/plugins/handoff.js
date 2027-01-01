@@ -15,6 +15,7 @@ const CONTEXT_SESSIONS = 500
 const MAX_READ_CHARS = 200_000
 const READ_BUDGET_CHARS = 24_000
 const READ_MARKER_RESERVE = 2_000
+const LARGE_SECTION_CHARS = 6_000
 const PRIORITY_SECTIONS = ["Goal", "Next steps", "Constraints", "User's words"]
 const MAX_SESSIONS = 20
 const TASK_PATTERN = /(?!UTF-|ISO-|RFC-|IEEE-|ANSI-)[A-Z]{2,}-\d+/
@@ -379,6 +380,14 @@ function changedSectionNames(before, after) {
   return [...next.keys()].filter((name) => previous.get(name) !== next.get(name))
 }
 
+function largeSectionNotice(body) {
+  const large = [...sectionText(body).entries()]
+    .filter(([, text]) => text.length > LARGE_SECTION_CHARS)
+    .map(([name, text]) => `${name} ${text.length} chars`)
+  if (!large.length) return ""
+  return ` Large section warning (limit ${LARGE_SECTION_CHARS}): ${large.join(", ")}. Do not finish the turn yet. Keep State as a current index, not history. Call action: "write" again now with sections or edits to shorten every section above the limit.`
+}
+
 async function scanSecrets(content) {
   const result = await spawn(
     "gitleaks",
@@ -540,9 +549,10 @@ async function writeNote(input, sessionID, directory) {
   await commit([path.relative(STORE, file)], `${project.name}/${task}: ${verb}\n\nsession: ${sessionID}`)
   notesBySession.delete(sessionID)
   const sha = (await head()).slice(0, 7)
-  if (!exists) return `Wrote ${file} (${body.length} chars). Commit ${sha}. Push runs in the background. Tell the user the path and the next steps.`
+  const warning = largeSectionNotice(body)
+  if (!exists) return `Wrote ${file} (${body.length} chars). Commit ${sha}. Push runs in the background. Tell the user the path and the next steps.${warning}`
   const changed = changedSectionNames(previousNote.body, body)
-  return `Updated ${file}: ${changed.join(", ") || "metadata only"} (${previousNote.body.trim().length} -> ${body.length} chars). Commit ${sha}. Push runs in the background.`
+  return `Updated ${file}: ${changed.join(", ") || "metadata only"} (${previousNote.body.trim().length} -> ${body.length} chars). Commit ${sha}. Push runs in the background.${warning}`
 }
 
 async function readNote(input, directory) {

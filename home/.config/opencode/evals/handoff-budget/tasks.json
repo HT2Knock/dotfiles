@@ -14,5 +14,14 @@
     "fixture": "priority",
     "prompt": "We are continuing ADAM-9998. Read the handoff note first, then reply with the exact command from Next steps and the decision token from Decisions. Reply in one short paragraph.",
     "must": ["go test ./pkg/service/cutover_svc/ -run TestPriority -count=1", "D-7419"]
+  },
+  {
+    "id": "write-warning",
+    "fixture": "large-state",
+    "expect_bounded": false,
+    "prompt": "We are continuing ADAM-9998. Add to the handoff Decisions that cutover gate D-7419 passed and the next gate is hold. Reply with a short confirmation.",
+    "must": ["D-7419"],
+    "note_must": ["D-7419", "hold"],
+    "max_section_chars": {"State": 6000}
   }
 ]

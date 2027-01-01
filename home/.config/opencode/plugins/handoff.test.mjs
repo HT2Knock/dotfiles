@@ -242,6 +242,16 @@ test("matches a section name with a curly apostrophe", async () => {
   expect(out).toContain("User's words")
 })
 
+test("warns when a written section passes the size threshold", async () => {
+  const small = await main.call({ action: "write", task: "small-warn", title: "Small", body: body() })
+  expect(small).not.toContain("Large section warning")
+  const history = Array.from({ length: 120 }, (_, index) => `Old state line ${index}: superseded history for the warning test.`).join("\n")
+  const large = await main.call({ action: "write", task: "large-warn", title: "Large", body: body().replace("PR #1393 open.", history) })
+  expect(large).toContain("Large section warning (limit 6000): State ")
+  expect(large).toContain("Keep State as a current index")
+  expect(large).toContain('Call action: "write" again now')
+})
+
 test("bounds a long read and lists omitted sections", async () => {
   const pad = Array.from({ length: 1400 }, (_, index) => `State line ${index}: filler text for the read budget.`).join("\n")
   const longBody = body().replace("PR #1393 open.", `${pad}\nSTATE-TAIL-1398`)

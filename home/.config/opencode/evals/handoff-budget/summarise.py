@@ -30,6 +30,30 @@ def tool_text(state):
     return "\n".join(chunks)
 
 
+def note_sections(path):
+    content = open(path).read()
+    match = re.match(r"^---\n.*?\n---\n?(.*)$", content, re.S)
+    body = match.group(1) if match else content
+    sections = {}
+    name = None
+    lines = []
+    fenced = False
+    for line in body.split("\n"):
+        if re.match(r"^\s*(```|~~~)", line):
+            fenced = not fenced
+        heading = None if fenced else re.match(r"^##\s+(.+?)\s*$", line)
+        if heading:
+            if name is not None:
+                sections[name] = "\n".join(lines).strip()
+            name = heading.group(1)
+            lines = []
+        elif name is not None:
+            lines.append(line)
+    if name is not None:
+        sections[name] = "\n".join(lines).strip()
+    return content, sections
+
+
 def final_answer(con, session_id, row):
     answer = ""
     for part in con.execute(
@@ -72,6 +96,8 @@ def main():
             followup_reads=0,
             full_reads=0,
             bounded_outputs=0,
+            write_calls=0,
+            warnings=0,
             first=None,
             total_input=None,
             pass_check=False,
@@ -93,7 +119,12 @@ def main():
                     continue
                 state = data.get("state") or {}
                 tool_input = state.get("input") or {}
-                if tool_input.get("action") != "read":
+                action = tool_input.get("action")
+                if action == "write":
+                    item["write_calls"] += 1
+                    if "Large section warning" in tool_text(state):
+                        item["warnings"] += 1
+                if action != "read":
                     continue
                 item["read_calls"] += 1
                 if any(key in tool_input for key in ("section", "offset", "limit")):
@@ -119,11 +150,29 @@ def main():
             item["total_input"] = total[0] if total else None
             answer = final_answer(con, session["id"], row)
             item["answer"] = answer
+            task = TASKS[row["task"]]
             missing = [
                 need
-                for need in TASKS[row["task"]]["must"]
+                for need in task["must"]
                 if need.lower() not in answer.lower()
             ]
+            if task.get("note_must") or task.get("max_section_chars"):
+                note_path = os.path.join(
+                    ROOT, "runs", row["stamp"], f"{row['run']}-{row['trial']}", "final-note.md"
+                )
+                if not os.path.exists(note_path):
+                    missing.append("final-note.md")
+                else:
+                    content, sections = note_sections(note_path)
+                    for need in task.get("note_must", []):
+                        if need.lower() not in content.lower():
+                            missing.append(f"note:{need}")
+                    for name, limit in task.get("max_section_chars", {}).items():
+                        text = sections.get(name)
+                        if text is None:
+                            missing.append(f"section:{name}")
+                        elif len(text) > limit:
+                            missing.append(f"{name}:{len(text)}>{limit}")
             item["missing"] = missing
             item["pass_check"] = len(missing) == 0
         proof = row.get("proof") or {}
@@ -140,7 +189,7 @@ def main():
     for item in measured:
         if item["condition"] not in conditions:
             conditions.append(item["condition"])
-    for condition in ("full", "bounded-prior", "bounded"):
+    for condition in ("full", "bounded-prior", "write-prior", "bounded"):
         if condition not in conditions:
             continue
         for task_id in TASKS:
@@ -156,6 +205,8 @@ def main():
                 f"full_reads={[x['full_reads'] for x in group]} "
                 f"read_chars={[x['read_chars'] for x in group]} "
                 f"bounded_outputs={[x['bounded_outputs'] for x in group]} "
+                f"writes={[x['write_calls'] for x in group]} "
+                f"warnings={[x['warnings'] for x in group]} "
                 f"first={sorted({x['first'] for x in group if x['first']})} "
                 f"total_input={[x['total_input'] for x in group]} "
                 f"secs={[x['secs'] for x in group]} rc={[x['rc'] for x in group]} "
@@ -168,8 +219,10 @@ def main():
                 print(f"{'':9} WARNING: condition proof failed for {condition}/{task_id}")
             if condition == "full":
                 bad = [x for x in group if x["bounded_outputs"] > 0]
-            else:
+            elif TASKS[task_id].get("expect_bounded", True):
                 bad = [x for x in group if x["bounded_outputs"] == 0 and x["full_reads"] == 0]
+            else:
+                bad = []
             if bad:
                 print(f"{'':9} WARNING: bounded output marker missing or unexpected for {condition}/{task_id}")
     for task_id in TASKS:
@@ -180,7 +233,7 @@ def main():
             summary.setdefault(item["condition"], []).append(item)
         if len(summary) >= 2:
             parts = []
-            for condition in ("full", "bounded-prior", "bounded"):
+            for condition in ("full", "bounded-prior", "write-prior", "bounded"):
                 group = summary.get(condition)
                 if not group:
                     continue
