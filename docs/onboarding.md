@@ -188,6 +188,7 @@ Use the narrowest check that covers the change, before you commit.
 | A new dotfile | `git add <file>`, then `mise dot diff` and `mise dot apply` |
 | OpenCode plugin (`home/.config/opencode/plugins/*.js`) | `cd home/.config/opencode/plugins && bun test` |
 | `webfetch` tool or eval | `cd home/.config/opencode/evals/webfetch && EVAL_CONDITION=direct ./run.sh` |
+| Handoff read budget eval | `cd home/.config/opencode/evals/handoff-budget && EVAL_TRIALS=1 ./run.sh bounded` |
 | Hyprland, Waybar, swaync, Ghostty, themes | Reload the app and check it visually. No headless check exists. |
 
 ## Rules that prevent drift

@@ -13,6 +13,8 @@ const CONTEXT_LIMIT = 5
 const CONTEXT_MAX_AGE_MS = 14 * 86_400_000
 const CONTEXT_SESSIONS = 500
 const MAX_READ_CHARS = 200_000
+const READ_BUDGET_CHARS = 24_000
+const READ_MARKER_RESERVE = 2_000
 const MAX_SESSIONS = 20
 const TASK_PATTERN = /(?!UTF-|ISO-|RFC-|IEEE-|ANSI-)[A-Z]{2,}-\d+/
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -49,8 +51,8 @@ gitleaks git --staged --no-banner --redact -l error -c "$(git rev-parse --show-t
 
 const DESCRIPTION = `Durable handoff note for one task, kept in git outside the project.
 
-read: the user says continue, resume, or pick up a task. The branch key is used when task is omitted. After reading, check git status and git log, because the code can be newer than the note.
-write: make the first note with body, or change an existing note with sections, append, or edits. Send only what changed and omit every other section: sections replace named sections, append adds text at a section end, edits replace exact old text with new. The tool applies sections, then append, then edits. body is Markdown with these ## headings: ${HEADINGS.join(", ")}; use it for a new note or a full rewrite. State is the current state only; git keeps the earlier versions. Under "User's words", quote the user verbatim and append the new quote. A write reopens a closed note. task is required when the branch has no ABC-123 key.
+read: the user says continue, resume, or pick up a task. The branch key is used when task is omitted. After reading, check git status and git log, because the code can be newer than the note. A read returns a bounded view by default: every section heading and short section, with large sections cut and marked. Use section, offset, and limit to fetch an omitted part, or full: true for the whole note.
+write: make the first note with body, or change an existing note with sections, append, or edits. Send only what changed and omit every other section: sections replace named sections, append adds text at a section end, edits replace exact old text with new. The tool applies sections, then append, then edits. body is Markdown with these ## headings: ${HEADINGS.join(", ")}; use it for a new note or a full rewrite. Keep State compact: current state only, one line per item, no copied logs or file bodies; replace stale lines instead of appending. git keeps the earlier versions. Under "User's words", quote the user verbatim and append the new quote. A write reopens a closed note. task is required when the branch has no ABC-123 key.
 list: the user asks which tasks have notes. project "*" lists every project.
 close: the user says the task is finished or its PR merged.
 note: an answer was in an old tool output and opencode.session.search missed it. The note records the miss.
@@ -92,6 +94,10 @@ const INPUT = {
         additionalProperties: false,
       },
     },
+    section: { type: "string", description: 'read: one section to return, such as "State". Matches the start of a heading name.' },
+    offset: { type: "integer", minimum: 0, description: "read: character offset to start from, inside the note body, or inside the selected section when section is set. A cut marker gives the offset to continue from." },
+    limit: { type: "integer", minimum: 1, description: `read: maximum characters to return when section or offset is set. Default ${READ_BUDGET_CHARS}.` },
+    full: { type: "boolean", description: "read: true returns the whole note (up to 200000 characters) instead of the bounded view. Use when the user asks for it." },
     text: { type: "string", description: "note: what was searched, and where the answer was." },
     project: { type: "string", description: 'list: a folder name in the store, or "*" for every project. Default: this project.' },
   },
@@ -146,14 +152,14 @@ async function ensureStore() {
   await mkdir(STORE, { recursive: true, mode: 0o700 })
   if (!existsSync(path.join(STORE, ".git"))) {
     const init = await git(STORE, ["init", "-q", "-b", "main"])
-    if (init.code !== 0) throw failed(`git init ${STORE}`, init)
+    if (init.code !== 0 && !existsSync(path.join(STORE, ".git"))) throw failed(`git init ${STORE}`, init)
   }
   const hooks = path.join(STORE, ".git/hooks")
   await mkdir(hooks, { recursive: true })
   const hook = path.join(hooks, "pre-commit")
   await writeFile(hook, PRE_COMMIT)
   await chmod(hook, 0o755)
-  const local = await git(STORE, ["config", "--local", "core.hooksPath", hooks])
+  const local = await retryLock(() => git(STORE, ["config", "--local", "core.hooksPath", hooks]))
   if (local.code !== 0) throw failed("git config core.hooksPath", local)
   const config = path.join(STORE, ".gitleaks.toml")
   if (!existsSync(config)) await writeFile(config, GITLEAKS_CONFIG)
@@ -166,7 +172,10 @@ async function trackConfig() {
   if (tracked.code === 0) return
   await retryLock(() => storeGit(["add", "--", ".gitleaks.toml"]))
   const result = await retryLock(() => storeGit(["commit", "-q", "-m", "init: gitleaks config", "--", ".gitleaks.toml"]))
-  if (result.code !== 0 && !/nothing to commit/.test(result.stdout + result.stderr)) throw failed("git commit .gitleaks.toml", result)
+  if (result.code === 0) return
+  const committed = await storeGit(["cat-file", "-e", "HEAD:.gitleaks.toml"])
+  if (committed.code === 0) return
+  throw failed("git commit .gitleaks.toml", result)
 }
 
 async function projectOf(directory) {
@@ -543,16 +552,118 @@ async function readNote(input, directory) {
     if (!open.length) return `The branch has no ABC-123 key and project ${project.name} has no open notes. Call list, or search past sessions with opencode.session.search.`
     return `The branch has no ABC-123 key. Open notes for ${project.name}; call read with one task:\n${open.map(line).join("\n")}`
   }
+  const hasSelection = input.section !== undefined || input.offset !== undefined || input.limit !== undefined
+  if (input.full === true && hasSelection) {
+    throw new Refusal("read takes full: true for the whole note, or section, offset, or limit for a part, not both.")
+  }
+  const show = (file, content, noteProject) => {
+    if (hasSelection) return presentSlice(input, file, content, noteProject, task)
+    if (input.full === true) return presentFull(file, content, noteProject)
+    return presentBounded(file, content, noteProject, task)
+  }
   const here = path.join(STORE, project.name, `${task}.md`)
-  if (existsSync(here)) return present(here, await Bun.file(here).text())
+  if (existsSync(here)) return show(here, await Bun.file(here).text(), project.name)
   const elsewhere = (await notes("*")).find((note) => note.task === task)
-  if (elsewhere) return present(elsewhere.file, await Bun.file(elsewhere.file).text(), elsewhere.project)
+  if (elsewhere) return show(elsewhere.file, await Bun.file(elsewhere.file).text(), elsewhere.project)
   return `No note for task ${task}. Try opencode.session.search with a phrase from the task.`
 }
 
-function present(file, content, project) {
+function headerLine(file, project) {
+  return project ? `${file} (project ${project})` : file
+}
+
+function presentFull(file, content, project) {
   const cut = content.length > MAX_READ_CHARS ? `${content.slice(0, MAX_READ_CHARS)}\n[cut at ${MAX_READ_CHARS} characters]` : content
-  return project ? `${file} (project ${project})\n\n${cut}` : `${file}\n\n${cut}`
+  return `${headerLine(file, project)}\n\n${cut}`
+}
+
+function readOffset(input) {
+  const value = input.offset ?? 0
+  if (!Number.isInteger(value) || value < 0) throw new Refusal("offset must be a non-negative integer.")
+  return value
+}
+
+function readLimit(input) {
+  const value = input.limit ?? READ_BUDGET_CHARS
+  if (!Number.isInteger(value) || value < 1) throw new Refusal("limit must be a positive integer.")
+  return Math.min(value, MAX_READ_CHARS)
+}
+
+function presentSlice(input, file, content, project, task) {
+  const { body } = parse(content)
+  const source = body.trim()
+  const offset = readOffset(input)
+  const limit = readLimit(input)
+  const header = headerLine(file, project)
+  if (input.section !== undefined) {
+    const section = locateSection(splitSections(source), input.section)
+    const text = section.text
+    if (offset > text.length) throw new Refusal(`offset ${offset} is past the end of section "${section.name}" (${text.length} chars).`)
+    const end = Math.min(text.length, offset + limit)
+    const more = end < text.length ? `\n[${text.length - end} chars left in "${section.name}". Continue with action: "read", task: "${task}", section: "${section.name}", offset: ${end}.]` : ""
+    return `${header}\n[section "${section.name}" chars ${offset}-${end} of ${text.length}]\n\n## ${section.name}\n${text.slice(offset, end)}${more}`
+  }
+  if (offset > source.length) throw new Refusal(`offset ${offset} is past the end of the note body (${source.length} chars).`)
+  const end = Math.min(source.length, offset + limit)
+  const more = end < source.length ? `\n[${source.length - end} chars left in the note body. Continue with action: "read", task: "${task}", offset: ${end}.]` : ""
+  return `${header}\n[note body chars ${offset}-${end} of ${source.length}]\n\n${source.slice(offset, end)}${more}`
+}
+
+function allocateBody(lengths, budget) {
+  const kept = new Array(lengths.length).fill(0)
+  const deferred = []
+  let remaining = budget
+  for (const [index, length] of lengths.entries()) {
+    if (length <= remaining) {
+      kept[index] = length
+      remaining -= length
+    } else {
+      deferred.push(index)
+    }
+  }
+  for (const [position, index] of deferred.entries()) {
+    const share = Math.floor(remaining / (deferred.length - position))
+    kept[index] = Math.max(0, Math.min(lengths[index], share))
+    remaining -= kept[index]
+  }
+  return kept
+}
+
+function presentBounded(file, content, project, task) {
+  if (content.length <= READ_BUDGET_CHARS) return presentFull(file, content, project)
+  const { body } = parse(content)
+  const source = body.trim()
+  const front = content.slice(0, content.length - body.length).trimEnd()
+  const items = splitSections(source).map((section) => ({
+    section,
+    heading: section.name ? source.slice(section.start, section.contentStart) : "",
+    chunk: source.slice(section.start, section.end),
+  }))
+  const header = `${headerLine(file, project)}\n${front}\n`
+  const budget = Math.max(0, READ_BUDGET_CHARS - header.length - READ_MARKER_RESERVE)
+  const kept = allocateBody(items.map((item) => item.chunk.length), budget)
+  const trimmed = []
+  const parts = []
+  for (const [index, item] of items.entries()) {
+    if (kept[index] >= item.chunk.length) {
+      parts.push(item.chunk)
+      continue
+    }
+    const name = item.section.name
+    const text = item.section.text
+    const shown = Math.max(0, Math.min(text.length, kept[index] - item.heading.length))
+    const prefix = text.slice(0, shown)
+    const omit = text.length - shown
+    const separator = prefix && !prefix.endsWith("\n") ? "\n" : ""
+    const marker = name
+      ? `${separator}[... "${name}" cut: ${shown} of ${text.length} chars shown. If the task needs the rest, call action: "read", task: "${task}", section: "${name}", offset: ${shown}.]`
+      : `${separator}[... ${omit} chars cut at body offset ${shown}. If the task needs it, call action: "read", offset: ${shown}.]`
+    parts.push(`${item.heading}${prefix}${marker}\n`)
+    trimmed.push({ name: name ?? "(intro)", shown, omit })
+  }
+  const omitted = trimmed.map((part) => `${part.name} (${part.omit} of ${part.shown + part.omit} chars omitted)`).join("; ")
+  const notice = `[Bounded read: ${content.length} chars in note. All section headings are present. Cut sections: ${omitted}. Read a cut part only when the task needs it, with action: "read", task: "${task}", section, and offset. Use full: true only when the user asks for the full note.]`
+  return `${header}${notice}\n\n${parts.join("")}`.trimEnd() + "\n"
 }
 
 async function listNotes(input, directory) {

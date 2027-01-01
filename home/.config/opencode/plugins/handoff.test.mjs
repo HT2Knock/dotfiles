@@ -242,6 +242,65 @@ test("matches a section name with a curly apostrophe", async () => {
   expect(out).toContain("User's words")
 })
 
+test("bounds a long read and lists omitted sections", async () => {
+  const pad = Array.from({ length: 1400 }, (_, index) => `State line ${index}: filler text for the read budget.`).join("\n")
+  const longBody = body().replace("PR #1393 open.", `${pad}\nSTATE-TAIL-1398`)
+  await main.call({ action: "write", task: "long-read", title: "Long read", body: longBody })
+  const out = await main.call({ action: "read", task: "long-read" })
+  expect(out).not.toContain("STATE-TAIL-1398")
+  expect(out).toContain("Bounded read")
+  expect(out).toContain('"State" cut')
+  expect(out).toContain("Cut sections: State (")
+  expect(out).toContain("## Goal")
+  expect(out).toContain("## Next steps")
+  expect(out).toContain("## User's words")
+  expect(out.length).toBeLessThan(24_000)
+})
+
+test("reads one section by name", async () => {
+  const out = await main.call({ action: "read", task: "long-read", section: "Decisions" })
+  expect(out).toContain('## Decisions\nD1.')
+  expect(out).toContain('[section "Decisions" chars 0-')
+  expect(out).not.toContain("Fix deadlocks.")
+})
+
+test("continues a cut section from its offset", async () => {
+  const text = noteText("long-read")
+  const noteBody = text.slice(text.indexOf("\n---\n") + 5).trim()
+  const stateStart = noteBody.indexOf("State line 0")
+  const tail = noteBody.indexOf("STATE-TAIL-1398") - stateStart
+  const out = await main.call({ action: "read", task: "long-read", section: "State", offset: tail, limit: 200 })
+  expect(out).toContain("STATE-TAIL-1398")
+  expect(out).not.toContain("State line 0")
+  expect(out).toContain(`[section "State" chars ${tail}-`)
+})
+
+test("reads the note body from an offset and refuses a past-end offset", async () => {
+  const out = await main.call({ action: "read", task: "long-read", offset: 0, limit: 40 })
+  expect(out).toContain("## Goal")
+  expect(out).toContain("[note body chars 0-40 of ")
+  const past = await main.call({ action: "read", task: "long-read", section: "State", offset: 999999 })
+  expect(past).toContain("past the end")
+})
+
+test("full read returns the whole note when asked", async () => {
+  const full = await main.call({ action: "read", task: "long-read", full: true })
+  expect(full).toContain("STATE-TAIL-1398")
+  expect(full).toContain('title: "Long read"')
+  expect(full).not.toContain("Bounded read")
+})
+
+test("refuses full read together with a selection", async () => {
+  const out = await main.call({ action: "read", task: "long-read", full: true, section: "State" })
+  expect(out).toContain("not both")
+})
+
+test("a short note still reads in full by default", async () => {
+  const out = await main.call({ action: "read", task: "patch-test" })
+  expect(out).toContain('title: "Patch test"')
+  expect(out).not.toContain("Bounded read")
+})
+
 test("tracks the gitleaks config", async () => {
   expect(storeGit("ls-files", ".gitleaks.toml").trim()).toBe(".gitleaks.toml")
 })
